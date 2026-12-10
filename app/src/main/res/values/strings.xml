@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kalender Falak</string>
+    <string name="widget_name">Kalender Falak</string>
+    <string name="widget_desc">Widget Kalender Falak (3 gaya: Lengkap, Jam Tengah, Jam Ringkas — atur di Pengaturan &gt; Edit Widget).</string>
+</resources>
