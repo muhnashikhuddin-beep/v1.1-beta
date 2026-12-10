@@ -8345,6 +8345,15 @@
     color: var(--primary);
     line-height: 1.25;
   }
+  .gerh-prayer-status {
+    margin: 7px 0 9px; padding: 8px 10px; border-radius: 9px;
+    background: #f1f5f9; color: #475569; overflow-wrap: anywhere;
+    border: 1px solid #cbd5e1;
+  }
+  .gerh-prayer-status.all { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .gerh-prayer-status.part { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .gerh-prayer-label { font-size: 13px; font-weight: 750; line-height: 1.35; }
+  .gerh-prayer-reason { font-size: 10.5px; margin-top: 3px; line-height: 1.4; }
   .gerh-item-date {
     font-size: 12px;
     font-weight: 700;
@@ -8783,6 +8792,36 @@
   @media(min-width:768px){.ca-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.ca-options{grid-template-columns:repeat(4,minmax(0,1fr));}}
 
 </style>
+<style>
+
+/* Calendar semantic colors and accessible day eclipse details (v1.1). */
+.cal-cell.ag-gold { border:2px solid #d97706; background:#fffbeb; }
+.ca-grid .ag-gold { --ca-marker:#d97706; --ca-tint:#fffbeb; }
+.cal-cell.ev-tahunan { border:2px solid #64748b; background:#f1f5f9; }
+.ca-grid .ev-tahunan { --ca-marker:#64748b; --ca-tint:#f1f5f9; }
+.special-item.tahunan { background:#f1f5f9; border-color:#cbd5e1; border-left-color:#64748b; }
+.special-item.tahunan .special-item-tag { background:#e2e8f0; color:#334155; }
+.cal-special-pill.tahunan { background:#f1f5f9; color:#334155; border-color:#cbd5e1; }
+.special-item.eclipse { border-left-color:#7c3aed; }
+.special-item.islam { border-left-color:#d97706; }
+.special-item.nasional { border-left-color:#dc2626; }
+.cal-agenda-item[data-agenda-color] { border-left-color:var(--event-color); background:var(--event-tint); }
+.cal-agenda-item.is-conflict[data-agenda-color] { border-left-color:#dc2626; background:#fef2f2; }
+.cal-agenda-category { font-size:10px; color:#475569; display:flex; gap:5px; align-items:center; margin-bottom:3px; }
+.cal-agenda-category::before,.cal-category-preview::before,.cal-color-legend i,.cal-event-dots i { content:""; display:inline-block; width:8px; height:8px; flex:none; border-radius:50%; background:var(--event-color); }
+.cal-category-preview { display:flex; align-items:center; gap:6px; padding:5px 1px; font-size:11px; color:var(--muted); }
+.cal-color-legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:7px 10px; padding:10px; border:1px solid var(--border); border-radius:10px; font-size:11px; color:var(--muted); }
+.cal-color-legend span { display:flex; align-items:center; gap:6px; }
+.cal-event-dots { position:absolute; top:3px; left:3px; display:flex; align-items:center; gap:2px; max-width:calc(100% - 19px); overflow:hidden; pointer-events:none; direction:ltr; }
+.cal-event-dots i { width:4px; height:4px; }
+.cal-more-dots { font-size:8px; line-height:8px; color:var(--muted); }
+.cal-day-eclipse { min-height:56px; }
+.cal-day-eclipse .special-item-sub { overflow-wrap:anywhere; }
+.cal-day-eclipse-status { margin-top:4px; font-size:12px; font-weight:700; color:#475569; }
+.cal-day-eclipse-status[data-prayer-state="yes"] { color:#166534; }
+#calDayEclipseSection[hidden] { display:none!important; }
+#eclipseModal .cal-modal-card { max-height:88dvh; overscroll-behavior:contain; }
+</style>
 
 <style id="falak-thin-calendar-grid">
 #tab-kalender .cal-cell:not(.selected):not(.today):not(.has-box):not([data-ca-marker="box"]):not([data-ca-marker="square"]), #tab-kalender .cal-cell:not(.selected):not(.today):not(.has-box):not([data-ca-marker]) { border:1px solid rgba(105,143,128,.25); border-radius:9px; }
@@ -8889,16 +8928,16 @@
         </div>
 
         <div class="dt-method-pills" id="dtIjtimaMethodPills" role="tablist" aria-label="Metode Ijtima' Desktop">
-          <button type="button" class="dt-pill-tab active" data-method="qathi" onclick="onIjtimaMethodSelect('qathi')" title="Hisab Qath'i Al Anwar">Hisab Qath'i</button>
+          <button type="button" class="dt-pill-tab" data-method="qathi" onclick="onIjtimaMethodSelect('qathi')" title="Hisab Qath'i Al Anwar">Hisab Qath'i</button>
           <button type="button" class="dt-pill-tab" data-method="taqribi" onclick="onIjtimaMethodSelect('taqribi')" title="Hisab Taqribi Al Anwar">Taqribi</button>
-          <button type="button" class="dt-pill-tab" data-method="meeus" onclick="onIjtimaMethodSelect('meeus')" title="Ephemeris Jean Meeus">Jean Meeus</button>
+          <button type="button" class="dt-pill-tab active" data-method="meeus" onclick="onIjtimaMethodSelect('meeus')" title="Ephemeris Jean Meeus">Jean Meeus</button>
         </div>
 
         <div class="ijtima-top-row" style="grid-template-columns:1fr;">
           <select id="inIjtimaMethod" class="ijtima-method-select" onchange="onIjtimaMethodSelect(this.value)" aria-label="Metode Ijtima'">
-            <option value="qathi" selected>Hisab Qath'i Al Anwar</option>
+            <option value="qathi">Hisab Qath'i Al Anwar</option>
             <option value="taqribi">Hisab Taqribi Al Anwar</option>
-            <option value="meeus">Ephemeris Jean Meeus</option>
+            <option value="meeus" selected>Ephemeris Jean Meeus</option>
           </select>
         </div>
 
@@ -9594,14 +9633,14 @@
             <div class="form-group">
               <label>Metode Hisab Gerhana</label>
               <div class="gerhana-method-tabs" role="tablist">
-                <button type="button" class="gerhana-m-btn" id="btnGerhMetEphemeris" onclick="gerhanaSetMethod('ephemeris')">1. Ephemeris (Jean Meeus)</button>
-                <button type="button" class="gerhana-m-btn active" id="btnGerhMetQathi" onclick="gerhanaSetMethod('qathi')">2. Qath'i Al Anwar</button>
-                <button type="button" class="gerhana-m-btn" id="btnGerhMetTaqribi" onclick="gerhanaSetMethod('taqribi')">3. Taqribi Al Anwar</button>
+                <button type="button" class="gerhana-m-btn active" id="btnGerhMetEphemeris" onclick="gerhanaSetMethod('ephemeris')">Ephemeris (Jean Meeus)</button>
+                <button type="button" class="gerhana-m-btn" id="btnGerhMetQathi" onclick="gerhanaSetMethod('qathi')">Qath'i Al Anwar</button>
+                <button type="button" class="gerhana-m-btn" id="btnGerhMetTaqribi" onclick="gerhanaSetMethod('taqribi')">Taqribi Al Anwar</button>
               </div>
               <select id="gerhanaMethodSel" style="display:none;" onchange="gerhanaSetMethod(this.value)">
-                <option value="ephemeris">1. Falak Ephemeris (Jean Meeus)</option>
-                <option value="qathi" selected>2. Falak Qath'i Al Anwar</option>
-                <option value="taqribi">3. Falak Al Anwar Taqribi</option>
+                <option value="ephemeris" selected>Falak Ephemeris (Jean Meeus)</option>
+                <option value="qathi">Falak Qath'i Al Anwar</option>
+                <option value="taqribi">Falak Al Anwar Taqribi</option>
               </select>
             </div>
 
@@ -10141,6 +10180,7 @@
   <div id="tab-gerhana" class="tab-pane">
     <div id="gerhanaListView">
       <div id="gerhanaPageOverrideHost"></div>
+      <div id="gerhanaTaq16Host" hidden></div>
       <div class="gerhana-two-col">
         <section class="gerhana-col-sec" id="gerhanaSolarSection">
           <div class="card">
@@ -11562,6 +11602,10 @@
       </div>
       <button type="button" class="cal-modal-close" aria-label="Tutup agenda tanggal" onclick="calCloseModal('calDayModal')">&times;</button>
     </div>
+    <div class="cal-day-section" id="calDayEclipseSection" hidden>
+      <div class="cal-day-section-title">Gerhana</div>
+      <div id="calDayEclipses" class="special-list"></div>
+    </div>
     <div class="cal-day-section">
       <div class="cal-day-section-title">Hari Besar &amp; Acara</div>
       <div id="calDayHolidays"></div>
@@ -11614,16 +11658,12 @@
         <input type="text" id="agLocation" class="input-box" placeholder="Opsional">
       </div>
       <div class="form-group">
-        <label for="agColor">Warna Penanda Kalender</label>
-        <select id="agColor" class="input-box">
-          <option value="auto">Otomatis (Sesuai Judul)</option>
-          <option value="emerald">Hijau Zamrud</option>
-          <option value="sky">Biru Langit</option>
-          <option value="orange">Oranye</option>
-          <option value="indigo">Indigo</option>
-          <option value="pink">Merah Muda</option>
-          <option value="teal">Toska</option>
+        <label for="agColor">Kategori Agenda</label>
+        <select id="agColor" class="input-box" onchange="calUpdateAgendaCategoryPreview()">
+          <option value="auto">Umum / belum berkategori (Hijau)</option>
         </select>
+        <div id="agCategoryPreview" class="cal-category-preview"></div>
+        <small style="color:var(--muted);font-size:11px;">Warna kalender mengikuti kategori, bukan judul agenda.</small>
       </div>
       <button type="button" class="cal-btn-primary" onclick="calSaveAgendaFromModal()">Simpan Agenda</button>
     </div>
@@ -11796,7 +11836,7 @@
       Pilih metode hisab awal bulan Qomariyah yang ingin dibuka. Acuan tanggal kalender tetap menggunakan <b>Hisab Qath'i Al Anwar</b>.
     </p>
     <div class="method-list">
-      <button type="button" class="method-option-btn active" id="optMethodQathi" onclick="chooseHisabMethod('qathi')">
+      <button type="button" class="method-option-btn" id="optMethodQathi" onclick="chooseHisabMethod('qathi')">
         <div class="method-opt-body">
           <div class="method-opt-title">
             <span>Hisab Qath'i Al Anwar</span>
@@ -11822,7 +11862,7 @@
         <span class="method-opt-check">&#10003;</span>
       </button>
 
-      <button type="button" class="method-option-btn" id="optMethodMeeus" onclick="chooseHisabMethod('meeus')">
+      <button type="button" class="method-option-btn active" id="optMethodMeeus" onclick="chooseHisabMethod('meeus')">
         <div class="method-opt-body">
           <div class="method-opt-title">
             <span>Hisab Jean Meeus</span>
@@ -14069,7 +14109,7 @@ function saveCurrentState() {
       imkanStandard: getActiveImkanStandard(),
       deltaTMode: (document.getElementById("inDeltaTMode") && document.getElementById("inDeltaTMode").value) || "auto",
       deltaTManual: (document.getElementById("inDeltaTManual") && document.getElementById("inDeltaTManual").value) || "69.18",
-      hisabMethod: (typeof appHisabMethod !== "undefined") ? normalizeHisabMethod(appHisabMethod) : "qathi",
+      hisabMethod: "meeus", // Preserve legacy storage field; session always starts in Ephemeris.
       gpsVillageName: __gpsVillageName || ""
     };
     localStorage.setItem(STORAGE_KEY_FALAK, JSON.stringify(state));
@@ -14164,10 +14204,7 @@ function loadSavedState() {
       if (i1) i1.value = s.imkanStandard;
       if (i2) i2.value = s.imkanStandard;
     }
-    if (s.hisabMethod === "qathi" || s.hisabMethod === "taqribi" || s.hisabMethod === "meeus") {
-      appHisabMethod = s.hisabMethod;
-      if (typeof syncHisabMethodUI === "function") syncHisabMethodUI();
-    }
+    // Restore other settings, but do not revive an old session's hisab method.
     if (typeof s.gpsVillageName === "string") __gpsVillageName = s.gpsVillageName;
 
     return true;
@@ -14308,8 +14345,11 @@ function resetLastState() {
   if (typeof applyTopDrawerCustomHeightUI === "function") applyTopDrawerCustomHeightUI();
   if (typeof setTopDrawerPinned === "function") setTopDrawerPinned(false, true);
   if (typeof syncDesktopPanelTogglesUI === "function") syncDesktopPanelTogglesUI();
-  appHisabMethod = "qathi";
+  appHisabMethod = "meeus";
   if (typeof syncHisabMethodUI === "function") syncHisabMethodUI();
+  gerhanaState.method = "ephemeris";
+  gerhanaState.detailOpen = false;
+  syncGerhanaMethodUI();
   document.getElementById("inTahun").value = 1434;
   document.getElementById("inBulan").value = 9;
   if (document.getElementById("inImkanStandard")) document.getElementById("inImkanStandard").value = "mabims";
@@ -14509,6 +14549,8 @@ function initUI() {
   loadSavedCustomPlaces();
   renderSavedCustomPlacesUI();
   const restored = loadSavedState();
+  syncHisabMethodUI();
+  syncGerhanaMethodUI();
   __isInitialRestore = restored;
   if (restored && document.getElementById("inMarkaz").value !== "gps") {
     document.getElementById("gpsStatus").style.display = "none";
@@ -14942,15 +14984,15 @@ function fsGoBack() {
 
 let appActiveTab = "kalender";
 let appActiveSubTab = "kesimpulan";
-let appHisabMethod = "qathi";
+let appHisabMethod = "meeus";
 let appNavStack = [];
 let appIgnorePopCount = 0;
 let appHistorySupported = true;
 
 function normalizeHisabMethod(v) {
-  if (v === "meeus") return "meeus";
+  if (v === "qathi") return "qathi";
   if (v === "taqribi") return "taqribi";
-  return "qathi";
+  return "meeus";
 }
 
 function syncHisabMethodUI() {
@@ -17802,6 +17844,23 @@ const CAL_BULAN_HIJRI_AR = [
 ];
 const CAL_HARI_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const CAL_AGENDA_COLORS = ["emerald", "sky", "orange", "indigo", "pink", "teal"];
+// Explicit agenda categories: do not infer a color from a title hash.
+// Store the chosen category in the existing color field so backups and sync retain it.
+const CAL_AGENDA_CATEGORIES = Object.freeze({
+  auto: {label:"Umum / belum berkategori", key:"emerald", name:"Hijau"},
+  cat_ibadah: {label:"Ibadah & kajian", key:"gold", name:"Emas"},
+  cat_pendidikan: {label:"Pendidikan", key:"sky", name:"Biru"},
+  cat_pekerjaan: {label:"Pekerjaan & rapat", key:"orange", name:"Jingga"},
+  cat_keluarga: {label:"Keluarga & pribadi", key:"pink", name:"Merah muda"},
+  cat_kesehatan: {label:"Kesehatan", key:"teal", name:"Toska"},
+  cat_sosial: {label:"Sosial & organisasi", key:"indigo", name:"Indigo"}
+});
+const CAL_EVENT_PALETTE = Object.freeze({
+  emerald:["#059669","#ecfdf5","Hijau"], sky:["#0284c7","#f0f9ff","Biru"], orange:["#ea580c","#fff7ed","Jingga"], indigo:["#4f46e5","#eef2ff","Indigo"], pink:["#db2777","#fdf2f8","Merah muda"], teal:["#0d9488","#f0fdfa","Toska"], gold:["#d97706","#fffbeb","Emas"], red:["#dc2626","#fef2f2","Merah"], violet:["#7c3aed","#f5f3ff","Ungu"], slate:["#64748b","#f1f5f9","Abu kebiruan"]
+});
+const CAL_SPECIAL_CATEGORIES = Object.freeze({
+  eclipse:{label:"Gerhana",key:"violet"}, nasional:{label:"Hari besar nasional",key:"red"}, islam:{label:"Hari besar Islam",key:"gold"}, tahunan:{label:"Acara tahunan",key:"slate"}
+});
 const CAL_INDONESIA_REGIONS = [
   { name: "Sumatera (Medan / Padang)", lat: 1.5, lon: 100.5, tz: 7 },
   { name: "Jawa (Jakarta / Semarang / Surabaya)", lat: -6.9, lon: 110.4, tz: 7 },
@@ -18023,7 +18082,7 @@ function caRenderPreview(){
   const el=document.getElementById("caPreviewGrid");if(!el)return;
   const isHijri=(caPreviewMode||calState.calMode)!=="masehi";el.classList.toggle("rtl",isHijri);
   const p=caPrefs();
-  const data=[{h:24,m:3,p:"LEGI",kind:"",cls:""},{h:25,m:4,p:"PAHING",kind:"",cls:" today"},{h:26,m:5,p:"PON",kind:"agenda",cls:" has-box ag-emerald",n:2,label:"Ngaji"},{h:27,m:6,p:"WAGE",kind:"holiday",cls:" has-box ev-islam"},{h:28,m:7,p:"KLIWON",kind:"agenda",cls:" has-box ag-sky",n:1,label:"Rapat"},{h:29,m:8,p:"LEGI",kind:"",cls:" selected"},{h:30,m:9,p:"PAHING",kind:"",cls:""}];
+  const data=[{h:24,m:3,p:"LEGI",kind:"",cls:""},{h:25,m:4,p:"PAHING",kind:"",cls:" today"},{h:26,m:5,p:"PON",kind:"agenda",cls:" has-box ag-gold",n:2,label:"Ngaji"},{h:27,m:6,p:"WAGE",kind:"holiday",cls:" has-box ev-islam"},{h:28,m:7,p:"KLIWON",kind:"agenda",cls:" has-box ag-orange",n:1,label:"Rapat"},{h:29,m:8,p:"LEGI",kind:"",cls:" selected"},{h:30,m:9,p:"PAHING",kind:"",cls:""}];
   const dows=isHijri?CAL_HARI_AR:["Ahd","Sen","Sel","Rab","Kam","Jum","Sab"];
   el.innerHTML=dows.map((d,i)=>`<div class="cal-dow${isHijri?" ar":""}${i===0?" sun":i===5?" fri":""}">${d}</div>`).join("")+data.map((v,i)=>{
     const dayCls=i===0?" sun":i===5?" fri":"";
@@ -18038,11 +18097,11 @@ function caCheck(key,title){return `<label class="ca-check"><input type="checkbo
 function caMarkerChoices(key,title){return `<div><div class="ca-section-label">${title}</div><div class="ca-options" role="group" aria-label="${title}">${CA_MARKERS.map(([v,t])=>`<button type="button" class="ca-choice" data-ca-choice="${key}" data-ca-value="${v}" aria-pressed="${caPrefs()[key]===v}" onclick="caSet('${key}','${v}')"><span class="ca-mini ${v}" aria-hidden="true">12</span><span>${t}</span></button>`).join("")}</div></div>`;}
 function caRenderSettings(extra,section){
   const sizes=(list,auto)=>[[0,auto],...list.map(v=>[v,v+" px"])];
-  const preview=`<div class="ca-preview-shell"><div class="ca-preview-head"><div><strong>Pratinjau langsung</strong><br><small>Contoh tanggal dan agenda</small></div><div class="ca-preview-mode"><button type="button" data-ca-preview-mode="hijri" onclick="caSetPreviewMode('hijri')">Hijriyah</button><button type="button" data-ca-preview-mode="masehi" onclick="caSetPreviewMode('masehi')">Masehi</button></div></div><div id="caPreviewGrid" class="cal-grid-7 ca-preview" aria-label="Contoh tampilan kalender"></div><div class="ca-preview-legend">Hijau/biru: agenda &bull; Emas: hari besar &bull; Bingkai samar: hari ini.</div></div>`;
+  const preview=`<div class="ca-preview-shell"><div class="ca-preview-head"><div><strong>Pratinjau langsung</strong><br><small>Contoh tanggal dan agenda</small></div><div class="ca-preview-mode"><button type="button" data-ca-preview-mode="hijri" onclick="caSetPreviewMode('hijri')">Hijriyah</button><button type="button" data-ca-preview-mode="masehi" onclick="caSetPreviewMode('masehi')">Masehi</button></div></div><div id="caPreviewGrid" class="cal-grid-7 ca-preview" aria-label="Contoh tampilan kalender"></div><div class="ca-preview-legend">Emas: ibadah/hari besar Islam &bull; Jingga: pekerjaan &bull; Bingkai samar: hari ini.</div></div>`;
   let controls="";
   if(section==="calendar") controls=`<div class="ca-fields">${caSelect("main","Ukuran tanggal utama",sizes([18,20,22,24,26,28,30,32],"Otomatis (23–26 px)"))}${caSelect("sub","Ukuran tanggal pendamping",sizes([9,10,11,12,13,14,15],"Otomatis (11–12 px)"))}${caSelect("market","Ukuran pasaran",sizes([8,9,10,11,12],"Otomatis (9 px)"))}${caSelect("weight","Ketebalan tanggal utama",[[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"Extra bold"]])}</div><p>Ukuran otomatis disesuaikan pada layar sempit agar angka tetap muat.</p>`;
   if(section==="calendar-layout") controls=`<div class="ca-fields">${caSelect("layout","Peletakan tanggal",[["vertical","Vertikal – tengah"],["left","Vertikal – kiri"],["right","Vertikal – kanan"],["inline","Berdampingan"]])}${caSelect("height","Tinggi kotak tanggal",[["auto","Otomatis – memanjang"],["compact","Ringkas"],["normal","Normal"],["roomy","Ekstra lega"]])}</div>${caCheck("secondary","Tampilkan tanggal pendamping")}${caCheck("pasaran","Tampilkan pasaran Jawa")}<p>Posisi mengikuti pilihan Hijriyah atau Masehi. Tanggal luar bulan tetap samar.</p>`;
-  if(section==="calendar-markers") controls=`${caMarkerChoices("agenda","Bentuk penanda agenda")}${caMarkerChoices("holiday","Bentuk penanda hari besar & acara tahunan")}${caCheck("count","Tampilkan jumlah agenda")}${caCheck("label","Tampilkan nama agenda pertama di kalender")}${caSelect("popup","Tampilan pop-up agenda",[["detail","Lengkap"],["compact","Ringkas"]],"Mode ringkas menyembunyikan lokasi kegiatan, tetapi tanggal, jam dan tombol edit tetap tersedia.")}<p>Warna agenda tetap mengikuti warna yang dipilih saat membuat agenda. Bila agenda dan hari besar bertepatan, warna agenda diprioritaskan; keduanya tetap muncul saat tanggal diketuk.</p>`;
+  if(section==="calendar-markers") controls=`${caMarkerChoices("agenda","Bentuk penanda agenda")}${caMarkerChoices("holiday","Bentuk penanda hari besar & acara tahunan")}${caCheck("count","Tampilkan jumlah agenda")}${caCheck("label","Tampilkan nama agenda pertama di kalender")}${caSelect("popup","Tampilan pop-up agenda",[["detail","Lengkap"],["compact","Ringkas"]],"Mode ringkas menyembunyikan lokasi kegiatan, tetapi tanggal, jam dan tombol edit tetap tersedia.")}<p>Warna mengikuti kategori agenda. Gerhana, hari besar nasional, hari besar Islam, lalu acara tahunan diprioritaskan untuk bingkai tanggal. Titik kecil menandai warna tambahan; seluruh informasi tersedia saat tanggal diketuk.</p>${calCategoryLegendHtml()}<p>Agenda lama tanpa kategori memakai hijau. Warna yang dipilih secara manual sebelumnya tetap dipertahankan sampai kategori diganti.</p>`;
   extra.innerHTML=preview+controls+`<div class="ca-status" id="caStatus" role="status">Perubahan tersimpan otomatis.</div><div class="ca-actions"><button type="button" class="cal-btn-secondary" onclick="caResetAppearance()">Reset tampilan kalender</button><button type="button" class="cal-btn-primary" onclick="switchTab('kalender')">Lihat kalender</button></div>`;
   caRenderPreview();caSyncControls();
 }
@@ -18778,40 +18837,44 @@ function calComputeLocalSolarEclipse(jdMax, lat, lon) {
   return res;
 }
 
+// Standard moonrise/moonset: geocentric center altitude with horizontal parallax,
+// apparent lunar semidiameter and standard 34 arcmin refraction (Meeus Ch. 15).
+function calLunarHorizonMargin(jd,lat,lon) {
+  const m=calGetBodyAltAz(jd,lat,lon,"moon");
+  return m.alt-(0.7275*(m.HP||57)/60-34/60);
+}
+function calLunarVisibleInterval(start,end,lat,lon) {
+  if (!(Number.isFinite(start)&&Number.isFinite(end)&&end>start)) return {visible:false,fullVisible:false,cutStart:false,cutEnd:false,jdVisStart:null,jdVisEnd:null,visDurMin:0};
+  const fn=jd=>calLunarHorizonMargin(jd,lat,lon);
+  const steps=Math.max(2,Math.ceil((end-start)*1440/3));
+  let prev=start, fPrev=fn(start), intervals=[], opened=fPrev>0?start:null;
+  for(let i=1;i<=steps;i++){
+    const t=start+(end-start)*i/steps, f=fn(t);
+    if(fPrev<=0&&f>0) opened=calBisectRoot(fn,prev,t,24);
+    if(fPrev>0&&f<=0&&opened!==null){intervals.push([opened,calBisectRoot(fn,prev,t,24)]);opened=null;}
+    prev=t;fPrev=f;
+  }
+  if(opened!==null)intervals.push([opened,end]);
+  const visible=intervals.length>0;
+  const jdVisStart=visible?intervals[0][0]:null,jdVisEnd=visible?intervals[intervals.length-1][1]:null;
+  const cutStart=visible&&jdVisStart>start+1e-8,cutEnd=visible&&jdVisEnd<end-1e-8;
+  const fullVisible=visible&&!cutStart&&!cutEnd&&intervals.length===1;
+  const visDurMin=visible?Math.max(1,Math.round(intervals.reduce((v,r)=>v+r[1]-r[0],0)*1440)):0;
+  return {visible,fullVisible,cutStart,cutEnd,jdVisStart,jdVisEnd,visDurMin,intervals};
+}
 function calComputeLocalLunarEclipse(ecl, lat, lon) {
   const cacheKey = `L_${ecl.jdMax.toFixed(4)}_${lat.toFixed(4)}_${lon.toFixed(4)}`;
   if (calLocalEclipseCache[cacheKey]) return calLocalEclipseCache[cacheKey];
-
-  const jdU1 = ecl.jdMax - ecl.sdU / 1440.0;
-  const jdU4 = ecl.jdMax + ecl.sdU / 1440.0;
-  const altU1 = calGetBodyAltAz(jdU1, lat, lon, "moon").alt;
-  const altMax = calGetBodyAltAz(ecl.jdMax, lat, lon, "moon").alt;
-  const altU4 = calGetBodyAltAz(jdU4, lat, lon, "moon").alt;
-  const fnHoriz = (jd) => calGetBodyAltAz(jd, lat, lon, "moon").alt + 0.5;
-
-  let visible = false, fullVisible = false, cutStart = false, cutEnd = false;
-  let jdVisStart = null, jdVisEnd = null;
-  if (altU1 > -0.5 && altU4 > -0.5 && altMax > -0.5) {
-    visible = true; fullVisible = true; jdVisStart = jdU1; jdVisEnd = jdU4;
-  } else if (altU1 <= -0.5 && altU4 > -0.5) {
-    visible = true; cutStart = true;
-    jdVisStart = calBisectRoot(fnHoriz, jdU1, jdU4, 22);
-    jdVisEnd = jdU4;
-  } else if (altU1 > -0.5 && altU4 <= -0.5) {
-    visible = true; cutEnd = true;
-    jdVisStart = jdU1;
-    jdVisEnd = calBisectRoot(fnHoriz, jdU1, jdU4, 22);
-  } else if (altMax > -0.5) {
-    visible = true; cutStart = true; cutEnd = true;
-    jdVisStart = calBisectRoot(fnHoriz, jdU1, ecl.jdMax, 22);
-    jdVisEnd = calBisectRoot(fnHoriz, ecl.jdMax, jdU4, 22);
-  }
-  const visDurMin = visible ? Math.max(1, Math.round((jdVisEnd - jdVisStart) * 1440.0)) : 0;
-  const statusText = !visible
-    ? "Tidak terlihat (Bulan di bawah ufuk)"
-    : (fullVisible ? "Terlihat penuh di atas ufuk" : (cutStart ? "Terlihat saat Bulan terbit" : "Terlihat hingga Bulan terbenam"));
-  const res = { visible, fullVisible, cutStart, cutEnd, jdU1, jdU4, jdVisStart, jdVisEnd, altU1, altMax, altU4, visDurMin, statusText };
-  calLocalEclipseCache[cacheKey] = res;
+  const jdP1=ecl.jdMax-ecl.sdP/1440,jdP4=ecl.jdMax+ecl.sdP/1440;
+  const hasUmbra=ecl.sdU>0;
+  const jdU1=hasUmbra?ecl.jdMax-ecl.sdU/1440:null,jdU4=hasUmbra?ecl.jdMax+ecl.sdU/1440:null;
+  const main=calLunarVisibleInterval(jdP1,jdP4,lat,lon);
+  const umbra=calLunarVisibleInterval(jdU1,jdU4,lat,lon);
+  const altP1=calGetBodyAltAz(jdP1,lat,lon,"moon").alt,altP4=calGetBodyAltAz(jdP4,lat,lon,"moon").alt;
+  const altMax=calGetBodyAltAz(ecl.jdMax,lat,lon,"moon").alt,peakVisible=calLunarHorizonMargin(ecl.jdMax,lat,lon)>0;
+  const statusText=!main.visible?"Tidak tampak (Bulan di bawah ufuk)":main.fullVisible?"Seluruh fase di atas ufuk":main.cutStart&&main.cutEnd?"Sebagian fase di atas ufuk":main.cutStart?"Mulai saat Bulan terbit":"Hingga Bulan terbenam";
+  const res={...main,umbra,jdP1,jdP4,jdU1,jdU4,altP1,altP4,altMax,peakVisible,statusText};
+  calLocalEclipseCache[cacheKey]=res;
   return res;
 }
 
@@ -18858,16 +18921,18 @@ function calComputeEclipsesYear(year) {
     if (dCheck.year !== year) continue;
     if (isLunar) {
       const magU = (1.0128 - u - Math.abs(gamma)) / 0.5450;
-      if (magU <= 0) continue;
+      const magP = (1.5573 + u - Math.abs(gamma)) / 0.5450;
+      if (magP <= 0) continue;
+      const lunarType = magU >= 1 ? "total" : magU > 0 ? "partial" : "penumbral";
       const n = 0.5458 + 0.0400 * cosD(Mp);
       const hRad = 1.5573 + u, pRad = 1.0128 - u, tRad = 0.4678 - u;
       const sdP = (60 / n) * Math.sqrt(Math.max(0, hRad * hRad - gamma * gamma));
-      const sdU = (60 / n) * Math.sqrt(Math.max(0, pRad * pRad - gamma * gamma));
+      const sdU = magU > 0 ? (60 / n) * Math.sqrt(Math.max(0, pRad * pRad - gamma * gamma)) : null;
       const sdT = magU >= 1.0 ? (60 / n) * Math.sqrt(Math.max(0, tRad * tRad - gamma * gamma)) : 0;
       list.push({
         id: "ecl_L_" + Math.round(jdMax * 100), kind: "lunar",
-        title: magU >= 1.0 ? "Gerhana Bulan Total" : "Gerhana Bulan Sebagian",
-        jdMax, mag: magU, gamma, sdP, sdU, sdT
+        title: lunarType === "total" ? "Gerhana Bulan Total" : lunarType === "partial" ? "Gerhana Bulan Sebagian" : "Gerhana Bulan Penumbra",
+        jdMax, lunarType, mag: magU, magU, magP, gamma, sdP, sdU, sdT
       });
     } else {
       if (Math.abs(gamma) >= 1.5433 + u) continue;
@@ -18885,7 +18950,7 @@ function calComputeEclipsesYear(year) {
       list.push({
         id: "ecl_S_" + Math.round(jdMax * 100), kind: "solar",
         title: sTitle, jdMax, mag: sMag, gamma,
-        isCentral, sdP: 135, sdU: isCentral ? 65 : 0, sdT: isCentral ? 3 : 0
+        isCentral, sdP: null, sdU: null, sdT: null
       });
     }
   }
@@ -18911,11 +18976,12 @@ function calFmtEclipsePhaseTime(jdUT, tzOffset, wisOverride, locOverride) {
   const dObj = calDateFromJD(jdUT + tzOffset / 24.0);
   return calPad2(dObj.day) + " " + CAL_MONTHS_SHORT[dObj.month - 1] + " " + calFmtClock24(dObj.dayFraction * 24.0);
 }
-function calGetEclipsesForRange(jdStart, jdEnd) {
+function calGetEclipsesForRange(jdStart, jdEnd, locOverride, wisOverride) {
   const d1 = calDateFromJD(jdStart), d2 = calDateFromJD(jdEnd);
-  const years = { [d1.year]: 1, [d2.year]: 1 };
-  const loc = getActiveCoordsAndName();
-  const tzLabel = isGlobalWisMode() ? "WIS" : (loc.tz === 7 ? "WIB" : (loc.tz === 8 ? "WITA" : "WIT"));
+  const years = {};
+  for(let y=d1.year-1;y<=d2.year+1;y++)years[y]=1;
+  const loc = locOverride || getActiveCoordsAndName();
+  const tzLabel = (typeof wisOverride==='boolean'?wisOverride:isGlobalWisMode()) ? "WIS" : (loc.tz === 7 ? "WIB" : (loc.tz === 8 ? "WITA" : "WIT"));
   const byIso = {}, list = [];
   Object.keys(years).forEach(yStr => {
     const eclList = calComputeEclipsesYear(Number(yStr));
@@ -19011,7 +19077,7 @@ function calOpenModal(id) {
   if (!el) return;
   if (el.classList.contains("show")) return;
   const day = document.getElementById("calDayModal");
-  const nested = day && day.classList.contains("show") && (id === "agendaModal" || id === "holidayModal");
+  const nested = day && day.classList.contains("show") && (id === "agendaModal" || id === "holidayModal" || id === "eclipseModal");
   el.classList.add("show");
   document.body.classList.add("modal-open");
   if (nested) {
@@ -19028,7 +19094,7 @@ function calCloseModal(id, fromPop) {
   const el = document.getElementById(id);
   if (el) el.classList.remove("show");
   const day = document.getElementById("calDayModal");
-  if (day && (id === "agendaModal" || id === "holidayModal" || id === "calDayModal")) day.inert = false;
+  if (day && (id === "agendaModal" || id === "holidayModal" || id === "eclipseModal" || id === "calDayModal")) day.inert = false;
   if (!document.querySelectorAll(".cal-modal-overlay.show").length) {
     document.body.classList.remove("modal-open");
   }
@@ -19218,12 +19284,32 @@ async function fbImportFile(input) {
   finally{input.value="";}
 }
 
-function calGetAgendaColorKey(ag) {
-  if (ag && ag.color && ag.color !== "auto" && CAL_AGENDA_COLORS.indexOf(ag.color) !== -1) return ag.color;
-  const str = String((ag && ag.title) || "agenda").toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
-  return CAL_AGENDA_COLORS[Math.abs(hash) % CAL_AGENDA_COLORS.length];
+function calGetAgendaCategory(ag) {
+  const value = String(ag && ag.color || "auto");
+  if (Object.prototype.hasOwnProperty.call(CAL_AGENDA_CATEGORIES,value)) return CAL_AGENDA_CATEGORIES[value];
+  // Previously selected manual colors have no known semantic category. Preserve them.
+  if (CAL_AGENDA_COLORS.includes(value)) return {label:"Pilihan warna lama", key:value, name:CAL_EVENT_PALETTE[value][2]};
+  return CAL_AGENDA_CATEGORIES.auto;
+}
+function calGetAgendaColorKey(ag) { return calGetAgendaCategory(ag).key; }
+function calAgendaCategoryChoices(value) {
+  const select=document.getElementById("agColor");
+  select.innerHTML=Object.entries(CAL_AGENDA_CATEGORIES).map(([v,c])=>`<option value="${v}">${calEscapeHtml(c.label)} (${c.name})</option>`).join("");
+  if (CAL_AGENDA_COLORS.includes(value)) {
+    const opt=document.createElement("option"); opt.value=value; opt.textContent="Warna lama: "+CAL_EVENT_PALETTE[value][2]; select.appendChild(opt);
+  }
+  select.value=Object.prototype.hasOwnProperty.call(CAL_AGENDA_CATEGORIES,value)||CAL_AGENDA_COLORS.includes(value)?value:"auto";
+  calUpdateAgendaCategoryPreview();
+}
+function calUpdateAgendaCategoryPreview() {
+  const p=calGetAgendaCategory({color:document.getElementById("agColor").value});
+  const el=document.getElementById("agCategoryPreview");
+  el.style.setProperty("--event-color",CAL_EVENT_PALETTE[p.key][0]);
+  el.textContent=p.label+" · "+p.name;
+}
+function calCategoryLegendHtml() {
+  const values=[...Object.values(CAL_AGENDA_CATEGORIES),...Object.values(CAL_SPECIAL_CATEGORIES)];
+  return `<div class="cal-color-legend" aria-label="Arti warna kalender">${values.map(c=>`<span><i style="--event-color:${CAL_EVENT_PALETTE[c.key][0]}"></i>${calEscapeHtml(c.label)}</span>`).join("")}</div>`;
 }
 
 // =========================================================================
@@ -20013,7 +20099,7 @@ function calUpsertAgendaItem(obj) {
         id: cur.id, uid: obj.uid || cur.uid || "",
         title: obj.title, date: obj.date, start: obj.start, end: obj.end,
         location: obj.location || cur.location || "",
-        color: obj.color || cur.color || "auto",
+        color: obj.color && obj.color !== "auto" ? obj.color : (cur.color || "auto"),
         source: obj.source || cur.source || "lokal"
       };
       return false;
@@ -20043,7 +20129,7 @@ function calOpenAgendaModal(editId, overrideDate) {
   document.getElementById("agId").value = found ? found.id : "";
   document.getElementById("agTitle").value = found ? found.title : "";
   document.getElementById("agLocation").value = found ? (found.location || "") : "";
-  document.getElementById("agColor").value = found ? (found.color || "auto") : "auto";
+  calAgendaCategoryChoices(found ? (found.color || "auto") : "auto");
 
   const baseEl = document.getElementById("agHijriBaseIso");
   const perEl = document.getElementById("agHijriPeriod");
@@ -20772,25 +20858,18 @@ function calEvalEclipseIndonesiaSummary(ecl) {
   CAL_INDONESIA_REGIONS.forEach(reg => {
     const shortReg = reg.name.split(" (")[0];
     if (ecl.kind === "lunar") {
-      const altU1 = calGetBodyAltAz(ecl.jdMax - ecl.sdU / 1440, reg.lat, reg.lon, "moon").alt;
-      const altMax = calGetBodyAltAz(ecl.jdMax, reg.lat, reg.lon, "moon").alt;
-      const altU4 = calGetBodyAltAz(ecl.jdMax + ecl.sdU / 1440, reg.lat, reg.lon, "moon").alt;
-      if (altU1 > 0 || altMax > 0 || altU4 > 0) visNames.push(shortReg);
+      if (calComputeLocalLunarEclipse(ecl,reg.lat,reg.lon).visible) visNames.push(shortReg);
     } else {
-      let ok = false;
-      for (let dt = -180; dt <= 180; dt += 15) {
-        if (calGetSolarObscuration(ecl.jdMax + dt / 1440, reg.lat, reg.lon).visible) { ok = true; break; }
-      }
-      if (ok) visNames.push(shortReg);
+      if (calComputeLocalSolarEclipse(ecl.jdMax, reg.lat, reg.lon).visible) visNames.push(shortReg);
     }
   });
   if (visNames.length === CAL_INDONESIA_REGIONS.length) {
-    return { cls: "all", count: visNames.length, shortText: "Terlihat di seluruh Indonesia", regions: visNames };
+    return { cls: "all", count: visNames.length, shortText: "Tampak pada 7 titik uji Indonesia", regions: visNames };
   }
   if (visNames.length > 0) {
-    return { cls: "part", count: visNames.length, shortText: "Terlihat di: " + visNames.join(", "), regions: visNames };
+    return { cls: "part", count: visNames.length, shortText: "Tampak pada titik uji: " + visNames.join(", "), regions: visNames };
   }
-  return { cls: "none", count: 0, shortText: "Tidak terlihat di Indonesia", regions: [] };
+  return { cls: "none", count: 0, shortText: "Tidak tampak pada 7 titik uji Indonesia", regions: [] };
 }
 
 function calOpenYearEclipsesModal() {
@@ -20880,7 +20959,8 @@ function calOpenEclipseModal(eclId, useGerhanaLocal) {
   const useWis = gEff ? gEff.isWis : isGlobalWisMode();
   const tzLabel = useWis ? "WIS" : (loc.tz === 7 ? "WIB" : (loc.tz === 8 ? "WITA" : "WIT"));
   const fmtEclT = (jd) => calFmtEclipsePhaseTime(jd, loc.tz, useWis, loc);
-  const hEclM = calGregToHijri(ecl.localDate.year, ecl.localDate.month, ecl.localDate.day, calState.hijriCorr);
+  const eclDateHere=calDateFromJD(ecl.jdMax+loc.tz/24);
+  const hEclM = calGregToHijri(eclDateHere.year, eclDateHere.month, eclDateHere.day, calState.hijriCorr);
   const hEclStr = `${hEclM.day} ${BULAN_NAMA_LIST[hEclM.month]} ${hEclM.year} H`;
   const shortMarkaz = loc.markazName.split(",")[0];
   let html = `<div style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px;"><span class="cal-badge" style="background:#f5f3ff;color:#5b21b6;border-color:#c4b5fd;">${ecl.kind === "lunar" ? "Gerhana Bulan" : "Gerhana Matahari"} &bull; Markaz: ${calEscapeHtml(shortMarkaz)}</span><span class="cal-badge">${hEclStr}</span></div>`;
@@ -20889,35 +20969,33 @@ function calOpenEclipseModal(eclId, useGerhanaLocal) {
   let sholatBanner = "";
   if (ecl.kind === "lunar") {
     const locLun = calComputeLocalLunarEclipse(ecl, loc.latDeg, loc.lonDeg);
-    const jdP1 = ecl.jdMax - ecl.sdP / 1440, jdU1 = ecl.jdMax - ecl.sdU / 1440;
+    const {jdP1,jdP4,jdU1,jdU4}=locLun;
     const jdU2 = ecl.sdT > 0 ? (ecl.jdMax - ecl.sdT / 1440) : null;
     const jdU3 = ecl.sdT > 0 ? (ecl.jdMax + ecl.sdT / 1440) : null;
-    const jdU4 = ecl.jdMax + ecl.sdU / 1440, jdP4 = ecl.jdMax + ecl.sdP / 1440;
-
+    const phaseRange=(a,b)=>fmtEclT(a)+" – "+fmtEclT(b)+" "+tzLabel;
     if (locLun.visible) {
-      const tStart = fmtEclT(locLun.jdVisStart).split(" ").pop();
-      const tEnd = fmtEclT(locLun.jdVisEnd).split(" ").pop();
-      const noteCut = locLun.cutStart ? " (mulai saat Bulan terbit)" : (locLun.cutEnd ? " (hingga Bulan terbenam)" : "");
-      sholatBanner = `<div class="cal-vis-summary all" style="margin:0 0 10px;">Tampak di <b>${calEscapeHtml(loc.markazName)}</b> (Mulai–Akhir):<br><span style="font-size:15px;">${tStart} – ${tEnd} ${tzLabel}</span> (${locLun.visDurMin} mnt${noteCut})</div>`;
+      sholatBanner = `<div class="cal-vis-summary all" style="margin:0 0 10px;">Fase di atas ufuk <b>${calEscapeHtml(loc.markazName)}</b>:<br><span style="font-size:15px;">${phaseRange(locLun.jdVisStart,locLun.jdVisEnd)}</span> (${locLun.visDurMin} mnt; ${locLun.statusText})</div>`;
       localRows.push(["Status di " + shortMarkaz, locLun.statusText, "em"]);
-      localRows.push(["Mulai Tampak", fmtEclT(locLun.jdVisStart) + " " + tzLabel + (locLun.cutStart ? " (Bulan terbit)" : ` (${locLun.altU1.toFixed(1)}°)`), "em"]);
-      localRows.push(["Puncak (Alt Bulan)", fmtEclT(ecl.jdMax) + " " + tzLabel + ` (${locLun.altMax >= 0 ? "+" : ""}${locLun.altMax.toFixed(1)}°)`, locLun.altMax > -0.5 ? "em" : ""]);
-      localRows.push(["Akhir Tampak", fmtEclT(locLun.jdVisEnd) + " " + tzLabel + (locLun.cutEnd ? " (Bulan terbenam)" : ` (${locLun.altU4.toFixed(1)}°)`), "em"]);
-      localRows.push(["Durasi Tampak", `${locLun.visDurMin} menit`, "info"]);
+      localRows.push(["Mulai di atas ufuk", fmtEclT(locLun.jdVisStart) + " " + tzLabel + (locLun.cutStart ? " (Bulan terbit)" : " (P1)"), "em"]);
+      localRows.push(["Puncak global di markaz", fmtEclT(ecl.jdMax) + " " + tzLabel + ` (${locLun.peakVisible?"di atas":"di bawah"} ufuk; tinggi hakiki ${locLun.altMax.toFixed(1)}°)`, locLun.peakVisible ? "em" : ""]);
+      localRows.push(["Akhir di atas ufuk", fmtEclT(locLun.jdVisEnd) + " " + tzLabel + (locLun.cutEnd ? " (Bulan terbenam)" : " (P4)"), "em"]);
+      localRows.push(["Durasi di atas ufuk", `${locLun.visDurMin} menit`, "info"]);
     } else {
-      sholatBanner = `<div class="cal-vis-summary none" style="margin:0 0 10px;">Tidak tampak di <b>${calEscapeHtml(loc.markazName)}</b> (Bulan di bawah ufuk sepanjang fase umbra).</div>`;
+      sholatBanner = `<div class="cal-vis-summary none" style="margin:0 0 10px;">Tidak tampak di <b>${calEscapeHtml(loc.markazName)}</b> (Bulan di bawah ufuk sepanjang fase P1–P4).</div>`;
       localRows.push(["Status di " + shortMarkaz, locLun.statusText, ""]);
-      localRows.push(["Tinggi Bulan saat Puncak", `${locLun.altMax.toFixed(1)}° (di bawah ufuk)`, ""]);
+      localRows.push(["Tinggi hakiki saat puncak", `${locLun.altMax.toFixed(1)}°`, ""]);
     }
-
+    localRows.push(["Fase umbra di atas ufuk", !jdU1?"Tidak ada fase umbra (penumbra saja)":locLun.umbra.visible?phaseRange(locLun.umbra.jdVisStart,locLun.umbra.jdVisEnd):"Tidak tampak di markaz", "info"]);
+    localRows.push(["Catatan keterlihatan", "Di atas ufuk adalah syarat geometris, bukan jaminan terlihat dengan mata. Penumbra dapat sangat samar; cuaca dan terang fajar tidak dimodelkan.", ""]);
     globalRows.push(["Awal Penumbra (P1)", fmtEclT(jdP1) + " " + tzLabel, ""]);
-    globalRows.push(["Awal Sebagian (U1)", fmtEclT(jdU1) + " " + tzLabel, "em"]);
+    if(jdU1) globalRows.push(["Awal Sebagian (U1)", fmtEclT(jdU1) + " " + tzLabel, "em"]);
     if (jdU2) globalRows.push(["Awal Total (U2)", fmtEclT(jdU2) + " " + tzLabel, "em"]);
     globalRows.push(["Puncak Global", fmtEclT(ecl.jdMax) + " " + tzLabel, "em"]);
     if (jdU3) globalRows.push(["Akhir Total (U3)", fmtEclT(jdU3) + " " + tzLabel, "em"]);
-    globalRows.push(["Akhir Sebagian (U4)", fmtEclT(jdU4) + " " + tzLabel, "em"]);
+    if(jdU4) globalRows.push(["Akhir Sebagian (U4)", fmtEclT(jdU4) + " " + tzLabel, "em"]);
     globalRows.push(["Akhir Penumbra (P4)", fmtEclT(jdP4) + " " + tzLabel, ""]);
-    globalRows.push(["Magnitudo / Durasi Umbra", `${ecl.mag.toFixed(2)} &bull; ${Math.round(ecl.sdU * 2)} mnt` + (ecl.sdT > 0 ? ` (Total ${Math.round(ecl.sdT * 2)} mnt)` : ""), "info"]);
+    globalRows.push(["Magnitudo penumbra / durasi", `${ecl.magP.toFixed(4)} &bull; ${Math.round(ecl.sdP * 2)} mnt`, "info"]);
+    globalRows.push(["Magnitudo umbra", `${ecl.magU.toFixed(4)}${jdU1?` &bull; ${Math.round(ecl.sdU*2)} mnt`:" (tidak memasuki umbra)"}` + (ecl.sdT > 0 ? ` (Total ${Math.round(ecl.sdT * 2)} mnt)` : ""), "info"]);
   } else {
     const locSol = calComputeLocalSolarEclipse(ecl.jdMax, loc.latDeg, loc.lonDeg);
     if (locSol.visible) {
@@ -20937,55 +21015,54 @@ function calOpenEclipseModal(eclId, useGerhanaLocal) {
       localRows.push(["Status di " + shortMarkaz, locSol.reason, ""]);
     }
 
-    globalRows.push(["Jenis Global", `${ecl.title} (Mag ${ecl.mag.toFixed(2)})`, "info"]);
-    globalRows.push(["Perkiraan Awal Global", fmtEclT(ecl.jdMax - ecl.sdP / 1440) + " " + tzLabel, ""]);
-    if (ecl.isCentral) globalRows.push(["Awal Fase Sentral", fmtEclT(ecl.jdMax - ecl.sdU / 1440) + " " + tzLabel, "em"]);
-    globalRows.push(["Puncak Global", fmtEclT(ecl.jdMax) + " " + tzLabel, "em"]);
-    if (ecl.isCentral) globalRows.push(["Akhir Fase Sentral", fmtEclT(ecl.jdMax + ecl.sdU / 1440) + " " + tzLabel, "em"]);
-    globalRows.push(["Perkiraan Akhir Global", fmtEclT(ecl.jdMax + ecl.sdP / 1440) + " " + tzLabel, ""]);
+    globalRows.push(["Jenis Global (perkiraan)", `${ecl.title}`, "info"]);
+    globalRows.push(["Puncak Global (Meeus)", fmtEclT(ecl.jdMax) + " " + tzLabel, "em"]);
+    globalRows.push(["Kontak global", "Belum dihitung dengan elemen Bessel; gunakan C1–C4 lokal atau katalog gerhana resmi.", ""]);
   }
   const renderKv = (list) => `<div class="cal-kv-list">${list.map(r => `<div class="cal-kv-row"><span class="cal-kv-k">${r[0]}</span><span class="cal-kv-v ${r[2]}">${r[1]}</span></div>`).join("")}</div>`;
-  html += sholatBanner
-    + `<div style="font-size:11.5px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.3px; margin:4px 0 6px;">1. Versi Markaz (${calEscapeHtml(shortMarkaz)})</div>`
+  html += gerhanaPrayerHtml(gerhanaPrayerAt(ecl,loc),loc) + sholatBanner
+    + `<div style="font-size:11.5px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.3px; margin:4px 0 6px;">Versi Markaz (${calEscapeHtml(shortMarkaz)})</div>`
     + renderKv(localRows)
-    + `<div style="font-size:11.5px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.3px; margin:12px 0 6px;">2. Versi Global (Astronomis Umum)</div>`
+    + `<div style="font-size:11.5px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.3px; margin:12px 0 6px;">Versi Global (Astronomis Umum)</div>`
     + renderKv(globalRows);
 
-  let visCount = 0;
+  let visCount = 0, prayerCount = 0;
   let regHtml = '<div class="cal-kv-list">';
   CAL_INDONESIA_REGIONS.forEach(reg => {
     let statusTxt = "Tidak terlihat", statusCls = "";
     if (ecl.kind === "lunar") {
-      const altU1 = calGetBodyAltAz(ecl.jdMax - ecl.sdU / 1440, reg.lat, reg.lon, "moon").alt;
-      const altMax = calGetBodyAltAz(ecl.jdMax, reg.lat, reg.lon, "moon").alt;
-      const altU4 = calGetBodyAltAz(ecl.jdMax + ecl.sdU / 1440, reg.lat, reg.lon, "moon").alt;
-      if (altU1 > 0 && altMax > 0 && altU4 > 0) { visCount++; statusTxt = "Terlihat Penuh"; statusCls = "em"; }
-      else if (altMax > 0 || altU1 > 0 || altU4 > 0) {
-        visCount++;
-        statusTxt = altMax > 0 ? "Terlihat (Puncak di atas ufuk)" : (altU4 > 0 ? "Terlihat saat Bulan terbit" : "Terlihat hingga Bulan terbenam");
-        statusCls = "info";
+      const rLoc=calComputeLocalLunarEclipse(ecl,reg.lat,reg.lon);
+      if(rLoc.visible){
+        visCount++;statusCls=rLoc.fullVisible?"em":"info";
+        const rZone=reg.tz===7?'WIB':reg.tz===8?'WITA':'WIT';
+        const fmtR=jd=>calFmtEclipsePhaseTime(jd,reg.tz,false);
+        statusTxt=`${rLoc.statusText} (${fmtR(rLoc.jdVisStart)} – ${fmtR(rLoc.jdVisEnd)} ${rZone})`;
+        if(ecl.sdU>0&&!rLoc.umbra.visible)statusTxt+="; penumbra saja";
       }
     } else {
       const rLoc = calComputeLocalSolarEclipse(ecl.jdMax, reg.lat, reg.lon);
       if (rLoc.visible) {
         visCount++;
-        const rPk = fmtEclT(rLoc.jdPeak).split(" ").pop().slice(0, 5);
-        statusTxt = `${rLoc.localType} ~${rLoc.pct}% (Puncak ${rPk} ${tzLabel})`;
+        const rPk = calFmtEclipsePhaseTime(rLoc.jdPeak, reg.tz, false).split(" ").pop().slice(0,5);
+        const rZone=reg.tz===7?'WIB':reg.tz===8?'WITA':'WIT';
+        statusTxt = `${rLoc.localType} ~${rLoc.pct}% (Puncak ${rPk} ${rZone})`;
         statusCls = rLoc.pct >= 50 ? "em" : "info";
       }
     }
-    regHtml += `<div class="cal-kv-row"><span class="cal-kv-k">${reg.name}</span><span class="cal-kv-v ${statusCls}">${statusTxt}</span></div>`;
+    const prayer = gerhanaPrayerAt(ecl,{latDeg:reg.lat,lonDeg:reg.lon});
+    if(prayer.state==='yes')prayerCount++;
+    regHtml += `<div class="cal-kv-row"><span class="cal-kv-k">${reg.name}</span><span class="cal-kv-v ${prayer.state==='yes'?'em':''}">${calEscapeHtml(prayer.label)}<br><small>${calEscapeHtml(statusTxt)}</small></span></div>`;
   });
   regHtml += "</div>";
   const sumCls = visCount === CAL_INDONESIA_REGIONS.length ? "all" : (visCount > 0 ? "part" : "none");
   const sumTxt = visCount === CAL_INDONESIA_REGIONS.length
-    ? "Visibilitas di Indonesia: Terlihat di seluruh wilayah Indonesia (Sumatera hingga Papua)."
+    ? "Tampak pada seluruh 7 titik uji Indonesia."
     : (visCount > 0
-      ? `Visibilitas di Indonesia: Terlihat di sebagian wilayah Indonesia (${visCount} dari 7 kawasan utama).`
-      : "Visibilitas di Indonesia: Gerhana ini tidak terlihat dari wilayah Indonesia.");
+      ? `Tampak pada ${visCount} dari 7 titik uji Indonesia.`
+      : "Tidak tampak pada 7 titik uji Indonesia. Ini bukan pemetaan seluruh wilayah.");
 
   document.getElementById("eclipseModalTitle").textContent = ecl.title;
-  document.getElementById("eclipseModalBody").innerHTML = html + `<div class="cal-vis-summary ${sumCls}">${sumTxt}</div>` + regHtml;
+  document.getElementById("eclipseModalBody").innerHTML = html + `<div class="cal-vis-summary ${prayerCount===0?"none":prayerCount===CAL_INDONESIA_REGIONS.length?"all":"part"}">${prayerCount===0?"Tidak disunnahkan sholat gerhana pada seluruh titik uji Indonesia.":`Sunnah sholat gerhana pada ${prayerCount} dari ${CAL_INDONESIA_REGIONS.length} titik uji Indonesia.`} <small>Ini titik sampel, bukan pemetaan seluruh wilayah.</small></div><div style="font-size:11px;color:var(--muted);margin:5px 0;">${sumTxt}</div>` + regHtml;
   calOpenModal("eclipseModal");
 }
 function calOpenHolidayModal(holId) {
@@ -20998,7 +21075,7 @@ function calOpenHolidayModal(holId) {
     document.getElementById("holidayModalTitle").textContent = hol.title;
     document.getElementById("holidayModalBody").innerHTML = `
       <div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;">
-        <span class="cal-badge" style="background:#f0fdfa;color:#115e59;border-color:#5eead4;">Acara Tahunan</span>
+        <span class="cal-badge" style="background:#f1f5f9;color:#334155;border-color:#cbd5e1;">Acara Tahunan</span>
         <span class="cal-badge">${calEscapeHtml(hol.masehiStr)} &bull; ${calEscapeHtml(hol.hijriStr)}</span>
       </div>
       <div class="cal-info-box"><div class="cal-info-title">Jadwal Pengulangan</div><p class="cal-info-text">${calEscapeHtml(calLbl)}</p></div>
@@ -21082,15 +21159,20 @@ function calRenderTab() {
   const holData = calGetHolidaysForRange(rangeStartJD, rangeEndJD);
 
   function buildCellBox(iso, ags, isOut) {
-    if (isOut) return { cls: "", badge: "" };
-    if (ags.length) {
-      const cKey = calGetAgendaColorKey(ags[0]);
-      const hasConf = (typeof calGetConflictIdSetForList === "function" && calGetConflictIdSetForList(ags).size > 0);
-      return { cls: " has-box ag-" + cKey + (hasConf ? " has-conflict" : ""), kind:"agenda", badge: `<span class="cal-ag-badge">${ags.length}</span>`,label:`<span class="ca-ag-label">${calEscapeHtml(ags[0].title)}</span>` };
-    }
-    if (eclData.byIso[iso]) return { cls: " has-box ev-eclipse", kind:"holiday", badge: "" };
-    if (holData.byIso[iso]) return { cls: " has-box ev-" + holData.byIso[iso][0].type, kind:"holiday", badge: "" };
-    return { cls: "", badge: "" };
+    if (isOut) return { cls: "", badge: "", dots: "", desc: "" };
+    const special=[];
+    if (eclData.byIso[iso]?.length) special.push("eclipse");
+    for (const type of ["nasional","islam","tahunan"]) if (holData.byIso[iso]?.some(h=>h.type===type)) special.push(type);
+    const colors=[...special.map(type=>CAL_SPECIAL_CATEGORIES[type].key),...ags.map(calGetAgendaColorKey)];
+    const keys=[...new Set(colors)];
+    if (!keys.length) return {cls:"",badge:"",dots:"",desc:""};
+    const primary=special[0];
+    const hasConf=ags.length && typeof calGetConflictIdSetForList==="function" && calGetConflictIdSetForList(ags).size>0;
+    const descriptions=[...special.map(type=>CAL_SPECIAL_CATEGORIES[type].label),...ags.map(a=>a.title+" ("+calGetAgendaCategory(a).label+")")];
+    // An eclipse marker cannot be hidden by an ordinary agenda. Secondary colors
+    // are small visual cues, with complete labels in the date popup.
+    const dots=keys.length>1?`<span class="cal-event-dots" aria-hidden="true">${keys.slice(1,4).map(key=>`<i style="--event-color:${CAL_EVENT_PALETTE[key][0]}"></i>`).join("")}${keys.length>4?`<span class="cal-more-dots">+</span>`:""}</span>`:"";
+    return {cls:" has-box "+(primary?"ev-"+primary:"ag-"+keys[0])+(hasConf?" has-conflict":""),kind:primary?"holiday":"agenda",badge:ags.length?`<span class="cal-ag-badge"${primary||keys.length>1?' style="background:var(--primary)"':''}>${ags.length}</span>`:"",dots,desc:descriptions.join("; "),label:ags.length?`<span class="ca-ag-label">${calEscapeHtml(ags[0].title)}</span>`:""};
   }
 
   if (isHijri) {
@@ -21127,8 +21209,8 @@ function calRenderTab() {
       const ags = calGetAgendasForHijriCell(iso);
       const boxInfo = buildCellBox(iso, ags, isOut);
 
-      html += `<button type="button" class="cal-cell${isOut ? " outside" : ""}${iso === activeTodayISO ? " today" : ""}${iso === selectedISO ? " selected" : ""}${boxInfo.cls}" data-cal-iso="${iso}"${boxInfo.kind?` data-ca-kind="${boxInfo.kind}"`:""} onclick="calOnCellTap('${iso}')">
-        ${boxInfo.badge}
+      html += `<button type="button" class="cal-cell${isOut ? " outside" : ""}${iso === activeTodayISO ? " today" : ""}${iso === selectedISO ? " selected" : ""}${boxInfo.cls}" data-cal-iso="${iso}"${boxInfo.kind?` data-ca-kind="${boxInfo.kind}"`:""} ${boxInfo.desc?`title="${calEscapeHtml(boxInfo.desc)}"`:""} onclick="calOnCellTap('${iso}')">
+        ${boxInfo.badge}${boxInfo.dots||""}
         <div class="cal-cell-top">
           <span class="cal-num-h${dow === 5 ? " fri" : (dow === 0 ? " sun" : "")}">${calToArabicDigits(hDayNum)}</span>
           ${isOut ? "" : `<span class="cal-num-m${dow === 0 ? " sun" : ""}">${gObj.day}</span>`}
@@ -21165,8 +21247,8 @@ function calRenderTab() {
       const agsM = calGetAgendasByDate(isoM);
       const boxInfoM = buildCellBox(isoM, agsM, isOutM);
 
-      html += `<button type="button" class="cal-cell${isOutM ? " outside" : ""}${isoM === todayISO ? " today" : ""}${isoM === selectedISO ? " selected" : ""}${boxInfoM.cls}" data-cal-iso="${isoM}"${boxInfoM.kind?` data-ca-kind="${boxInfoM.kind}"`:""} onclick="calOnCellTap('${isoM}')">
-        ${boxInfoM.badge}
+      html += `<button type="button" class="cal-cell${isOutM ? " outside" : ""}${isoM === todayISO ? " today" : ""}${isoM === selectedISO ? " selected" : ""}${boxInfoM.cls}" data-cal-iso="${isoM}"${boxInfoM.kind?` data-ca-kind="${boxInfoM.kind}"`:""} ${boxInfoM.desc?`title="${calEscapeHtml(boxInfoM.desc)}"`:""} onclick="calOnCellTap('${isoM}')">
+        ${boxInfoM.badge}${boxInfoM.dots||""}
         <div class="cal-cell-top">
           <span class="cal-num-ltr${dowM === 0 ? " sun" : (dowM === 5 ? " fri" : "")}">${gObjM.day}</span>
           ${isOutM ? "" : `<span class="cal-num-hsub">${calToArabicDigits(hObjM.day)}</span>`}
@@ -21325,8 +21407,10 @@ function calRenderCards() {
         const isConf = conflictIds.has(item.id);
         const confPill = isConf ? `<span class="ag-conflict-pill">&#9888; Bentrok</span>` : "";
         const isSyncedGoogle = !!((item.nativeEventId && item.nativeEventId !== "0") || item.gasEventId);
+        const cat=calGetAgendaCategory(item), palette=CAL_EVENT_PALETTE[cat.key];
         return `
-        <div class="cal-agenda-item${isConf ? " is-conflict" : ""}">
+        <div class="cal-agenda-item${isConf ? " is-conflict" : ""}" data-agenda-color="${cat.key}" style="--event-color:${palette[0]};--event-tint:${palette[1]};">
+          <div class="cal-agenda-category">${calEscapeHtml(cat.label)}${cat.label==="Pilihan warna lama"?" · "+calEscapeHtml(cat.name):""}</div>
           <div class="cal-agenda-title">${calEscapeHtml(item.title)}${partPill}${confPill}${isSyncedGoogle ? ` <span style="display:inline-block; font-size:9.5px; font-weight:800; padding:1.5px 6px; border-radius:999px; background:#e8f8ef; color:#146c43; border:1px solid #9ad8b6; vertical-align:middle; margin-left:4px;">&#10003; Google</span>` : ""}</div>
           <div class="cal-agenda-meta">${item.allDay ? "Seharian" : ((item.start || "00:00") + " - " + (item.end || "00:00"))}${syncMasehiNote}${item.location ? (`<span class="cal-agenda-extra"> &bull; ${calEscapeHtml(item.location)}</span>`) : ""}</div>
           <div class="cal-agenda-actions">
@@ -21351,6 +21435,15 @@ function calRenderCards() {
   const hDate = `${hariSel}, ${hSel.day} ${BULAN_NAMA_LIST[hSel.month]} ${hSel.year} H`;
   dayTitle.textContent = isHijri ? hDate : mDate;
   document.getElementById("calDayModalSubtitle").textContent = (isHijri ? mDate : hDate) + " • " + calGetPasaran(jdSel);
+  const dayEclipseSection=document.getElementById("calDayEclipseSection");
+  const dayEclipseList=document.getElementById("calDayEclipses");
+  dayEclipseSection.hidden=!calLastSelEclipses.length;
+  // Only calculate the selected-date prayer status when relevant; detailed contacts are opened on demand.
+  const eclLoc=getActiveCoordsAndName();
+  dayEclipseList.innerHTML=calLastSelEclipses.map(e=>{
+    const status=gerhanaPrayerAt(e,eclLoc);
+    return `<button type="button" class="special-item eclipse cal-day-eclipse" onclick="calOpenEclipseModal('${e.id}',false)"><div style="min-width:0;flex:1;"><div class="special-item-title">${calEscapeHtml(e.title)}</div><div class="cal-day-eclipse-status" data-prayer-state="${status.state}">${calEscapeHtml(status.label)}</div><div class="special-item-sub">${calEscapeHtml(eclLoc.markazName)} · ${calEscapeHtml(status.reason)}</div><div class="special-item-sub">Puncak global: ${calEscapeHtml(calFmtEclipsePhaseTime(e.jdMax,eclLoc.tz,undefined,eclLoc))} ${calEscapeHtml(e.tzLabel)}</div></div><span class="special-item-tag">Detail ›</span></button>`;
+  }).join("");
   document.getElementById("calDayHolidays").innerHTML = calLastSelHolidays.length
     ? `<div class="special-list">${calLastSelHolidays.map(hl => `<button type="button" class="special-item ${hl.type}" onclick="calOpenHolidayModal('${hl.id}')"><div><div class="special-item-title">${calEscapeHtml(hl.title)}</div><div class="special-item-sub">${calEscapeHtml(hl.masehiStr)} &bull; ${calEscapeHtml(hl.hijriStr)}</div></div><span class="special-item-tag">${hl.type === "islam" ? "Islam" : hl.type === "tahunan" ? "Tahunan" : "Nasional"}</span></button>`).join("")}</div>`
     : `<div class="cal-day-empty">Tidak ada hari besar atau acara tahunan.</div>`;
@@ -21440,7 +21533,7 @@ window.addEventListener("popstate", (ev) => {
   const openModals = document.querySelectorAll(".cal-modal-overlay.show");
   if (openModals.length > 0) {
     const last = openModals[openModals.length - 1];
-    if (ev.state && ev.state.modal === "calDayModal" && document.getElementById("calDayModal").classList.contains("show") && (last.id === "agendaModal" || last.id === "holidayModal")) {
+    if (ev.state && ev.state.modal === "calDayModal" && document.getElementById("calDayModal").classList.contains("show") && (last.id === "agendaModal" || last.id === "holidayModal" || last.id === "eclipseModal")) {
       calCloseModal(last.id, true);
       if (appNavStack.length && appNavStack[appNavStack.length - 1].modal === last.id) appNavStack.pop();
       return;
@@ -25980,7 +26073,7 @@ function updateTopPullSummary() {
         sumEl.textContent = `${optTxt} • ${loc.markazName}`;
       }
     } else if (appActiveTab === "gerhana") {
-      const m = (typeof gerhanaState !== "undefined" && gerhanaState.method) || "qathi";
+      const m = (typeof gerhanaState !== "undefined" && gerhanaState.method) || "ephemeris";
       const metTxt = m === "qathi" ? "Falak Qath'i Al Anwar" : (m === "taqribi" ? "Al Anwar Taqribi" : "Falak Ephemeris");
       sumEl.textContent = `Gerhana ${gerhanaState.yearH} H • ${metTxt}`;
     }
@@ -27638,12 +27731,98 @@ window.addEventListener("load", initDesktopPanelResizers);
 // 16. MODUL MENU GERHANA (1. FALAK EPHEMERIS & 2. FALAK AL ANWAR TAQRIBI)
 // =========================================================================
 const gerhanaState = {
-  method: "qathi",     // "ephemeris" | "qathi" | "taqribi"
+  method: "ephemeris", // "ephemeris" | "qathi" | "taqribi"
   yearH: 1448,
   kindFilter: "all",   // "all" | "solar" | "lunar"
   detailOpen: false
 };
 let gerhanaTaqDetailStore = {};
+// Tabel No. 16, foto halaman 79 yang diberikan pengguna. Semua nilai dalam menit busur.
+const TAQ16_MAJMU = Object.freeze(Object.fromEntries([
+ [1321,169,9],[1351,50,33],[1381,291,57],[1411,173,21],[1441,54,45],
+ [1471,296,9],[1501,177,33],[1531,58,57],[1561,300,21],[1591,181,45],
+ [1621,63,9],[1651,304,33],[1681,185,57],[1711,67,21],[1741,308,45],
+ [1771,190,9],[1801,71,33],[1831,312,57],[1861,194,21],[1891,75,45],
+ [1911,317,9],[1941,198,33],[1971,79,57],[2001,321,21],
+ [2031,202,45],[2061,84,9],[2091,325,33],[2121,206,57]
+].map(([y,d,m])=>[y,d*60+m])));
+// Note: use the printed years (1911,1941,1971,2001), not extrapolated cycle labels.
+const TAQ16_MABSUTHAH = [0,803,1606,2408,3211,4014,4817,5620,6422,7225,8028,8831,9634,10436,11239,12042,12845,13648,14450,15253,16056,16859,17702,18504,19307,20110,20913,21716,22518,23321,24124].map(v=>Math.floor(v/100)*60+v%100);
+const TAQ16_MONTHS = Object.freeze({
+ lunar:[1520,4600,7641,10721,13801,16841,19922,23002,26012,29123,32202,35243],
+ solar:[3047,6120,9201,12241,15321,18401,21442,24522,27602,30642,33723,803]
+});
+function taq16Screen(year, month, kind) {
+  if (!Number.isInteger(year)||!Number.isInteger(month)||month<1||month>12||!TAQ16_MONTHS[kind]) return null;
+  // The book examples use the stated Hijri year, NOT thH-1 and NOT the 1340 anchor of the full hisab.
+  const keys=Object.keys(TAQ16_MAJMU).map(Number).sort((a,b)=>a-b);
+  const maj=keys.filter(y=>y<=year).pop(), mab=year-maj;
+  if (!Number.isFinite(maj)||mab<0||mab>30) return null;
+  const a=TAQ16_MAJMU[maj], b=TAQ16_MABSUTHAH[mab], v=TAQ16_MONTHS[kind][month-1];
+  const c=Math.floor(v/100)*60+v%100, sum=a+b+c, result=sum%21600;
+  // The printed allowed values are whole degrees. Compare the degree column (truncate minutes),
+  // rather than inventing minute/second limits or rounding a value to the next degree.
+  const d=Math.floor(result/60);
+  const possible=kind==='lunar'?(d<=14||(d>=165&&d<=194)||d>=345):(d<=20||(d>=159&&d<=190)||d>=348);
+  return {year,month,kind,maj,mab,a,b,c,sum,result,possible};
+}
+function taq16Fmt(n){return `${Math.floor(n/60)}°${String(n%60).padStart(2,'0')}′`;}
+function taq16Explain(t){return t?`${t.maj} H (${taq16Fmt(t.a)}) + ${t.mab} H (${taq16Fmt(t.b)}) + bulan (${taq16Fmt(t.c)}) = ${taq16Fmt(t.result)} (mod 360°)`:"Di luar jangkauan tabel";}
+// Status ibadah: pedoman LF PBNU (penumbra tidak disunnahkan sholat khusuf).
+// Ini prediksi hisab untuk markaz, bukan konfirmasi pengamatan atau fatwa baru.
+function gerhanaPrayerStatus(e, local) {
+  const result=(state,reason)=>({state,reason,cls:state==='yes'?'all':state==='no'?'none':'part',label:state==='yes'?'Sunnah sholat gerhana':state==='no'?'Tidak disunnahkan sholat gerhana':'Status sholat belum terkonfirmasi'});
+  if(!e||!local) return result('unknown','Perlu verifikasi hisab atau katalog gerhana.');
+  if(e.kind==='lunar') {
+    if(e.lunarType==='penumbral'||!(e.sdU>0)) return result('no','Gerhana penumbra saja (tanpa umbra); menurut LF PBNU tidak disunnahkan sholat khusuf.');
+    if(local.umbra?.visible) return result('yes','Fase umbra diperkirakan terjadi di atas ufuk markaz.');
+    return result('no',local.visible?'Hanya fase penumbra di atas ufuk markaz.':'Fase umbra berada di bawah ufuk markaz.');
+  }
+  if(e.kind==='solar') return local.visible?result('yes','Gerhana Matahari diperkirakan terjadi di atas ufuk markaz.'):result('no',local.reason||'Tidak ada fase gerhana di markaz.');
+  return result('unknown','Jenis gerhana belum diketahui.');
+}
+function gerhanaPrayerAt(e,loc){
+  if(!e)return gerhanaPrayerStatus(null,null);
+  const local=e.kind==='solar'?calComputeLocalSolarEclipse(e.jdMax,loc.latDeg,loc.lonDeg):calComputeLocalLunarEclipse(e,loc.latDeg,loc.lonDeg);
+  return gerhanaPrayerStatus(e,local);
+}
+function gerhanaPrayerHtml(status,loc,comparison=false){
+  return `<div class="gerh-prayer-status ${status.cls}" data-prayer-state="${status.state}"><div class="gerh-prayer-label">${calEscapeHtml(status.label)}</div><div class="gerh-prayer-reason">${calEscapeHtml(loc.markazName)} · ${calEscapeHtml(status.reason)}${comparison?' (Acuan: pembanding Ephemeris)':''}</div></div>`;
+}
+function gerhanaCompareEph(item, loc) {
+  const day=item.jdCivil, year=calDateFromJD(day).year;
+  const candidates=[year-1,year,year+1].flatMap(y=>calComputeEclipsesYear(y)).filter(e=>e.kind===item.kind && Math.abs(e.jdMax+loc.tz/24-day)<=3);
+  candidates.sort((a,b)=>Math.abs(a.jdMax+loc.tz/24-day)-Math.abs(b.jdMax+loc.tz/24-day));
+  const e=candidates[0];
+  if(!e)return {found:false,visible:false,prayer:gerhanaPrayerStatus(null,null),text:"Tidak ada gerhana global dalam ±3 hari dari tanggal hisab."};
+  const local=item.kind==='solar'?calComputeLocalSolarEclipse(e.jdMax,loc.latDeg,loc.lonDeg):calComputeLocalLunarEclipse(e,loc.latDeg,loc.lonDeg);
+  const date=calDateFromJD(e.jdMax+loc.tz/24);
+  return {found:true,visible:local.visible,lunarType:e.lunarType,prayer:gerhanaPrayerStatus(e,local),text:`${e.title} • ${date.day} ${CAL_MONTHS_SHORT[date.month-1]} ${date.year} • ${local.visible?(item.kind==='lunar'?"Ada fase di atas ufuk":"Tampak di markaz"):"Tidak tampak di markaz"}${item.kind==='lunar'?" ("+local.statusText+")":local.visible?"":" ("+(local.reason||"di bawah ufuk")+")"}`};
+}
+function gerhanaCompareHtml(item,loc,comparison){
+  const x=comparison||gerhanaCompareEph(item,loc), old=item.kind==='solar'?!!item.visibleLocal:!!item.isMalam;
+  const different=!x.found||old!==x.visible||(item.kind==='lunar'&&x.lunarType!==undefined&&x.lunarType!==(item.isTotal?'total':'partial'));
+  const typeDiff=x.found&&item.kind==='lunar'&&x.lunarType!==(item.isTotal?'total':'partial');
+  return `<div class="cal-info-box" style="margin:8px 0;padding:9px;"><b>Pembanding Ephemeris (Meeus)</b><div style="margin-top:4px;">${calEscapeHtml(x.text)}</div>${different?'<div style="margin-top:4px;font-weight:600;">Hasil berbeda — prediksi Al Anwar bukan konfirmasi keterlihatan astronomis.</div>':''}${typeDiff?'<div style="margin-top:4px;">Jenis gerhana hasil kedua metode berbeda.</div>':''}</div>`;
+}
+function gerhanaRenderTaq16(yh, rows){
+  const host=document.getElementById('gerhanaTaq16Host'); if(!host)return;
+  const wasOpen=host.querySelector('details')?.open;
+  const first=taq16Screen(yh,1,'lunar'); if(!first){host.innerHTML='<div class="cal-info-box">Tabel No. 16 tidak tersedia untuk tahun ini.</div>';return;}
+  let nL=0,nS=0;
+  const html=rows.map(row=>{
+    const cells=['lunar','solar'].map(kind=>{
+      const t=row[kind], raw=row[kind+'Detail'];
+      if(t.possible){if(kind==='lunar')nL++;else nS++;}
+      const detail=raw?`<button type="button" class="cal-btn-secondary" style="font-size:11px;padding:4px 7px;margin-top:4px;" onclick="gerhanaOpenTaqribiDetail('${raw.id}')">Hisab rinci</button>`:'';
+      return `<td><b>${taq16Fmt(t.result)}</b><div style="font-size:10px;color:var(--muted);">Harakat ${taq16Fmt(t.c)}</div><div style="font-size:11px;">${t.possible?'Mungkin':'Tidak mungkin'}</div>${raw&&!t.possible?'<div style="font-size:10px;color:var(--muted);">Hisab rinci berbeda</div>':(!raw&&t.possible?'<div style="font-size:10px;color:var(--muted);">Tidak ada hasil hisab rinci</div>':'')}${detail}</td>`;
+    });
+    return `<tr><td>${calEscapeHtml(BULAN_NAMA_LIST[row.m])}</td>${cells.join('')}</tr>`;
+  }).join('');
+  host.innerHTML=`<div class="card"><details ${wasOpen?'open':''}><summary style="cursor:pointer;padding:12px;font-weight:700;color:var(--primary);">Uji kemungkinan gerhana • Tabel No. 16</summary><div class="card-body" style="padding:10px;"><div class="cal-info-box"><b>Majmu'ah ${first.maj}: ${taq16Fmt(first.a)} · Mabsuthah ${first.mab}: ${taq16Fmt(first.b)}</b><div>Jumlah + harakat bulan, sisa modulo 360°. Istiqbal pertengahan bulan; ijtimak akhir bulan. Derajat bulat sesuai kolom tabel. Ini saringan awal, bukan bukti terlihat di markaz.</div></div><div class="table-wrap"><table class="fit-tbl"><thead><tr><th>Bulan ${yh} H</th><th>Bulan (Istiqbal)</th><th>Matahari (Ijtimak)</th></tr></thead><tbody>${html}</tbody></table></div><div style="font-size:11px;color:var(--muted);margin-top:8px;">Hasil hisab rinci yang berbeda tetap dapat dibuka untuk audit. Kolom utama hanya menghitung kandidat yang lolos saringan tabel. Sumber: foto tabel No. 16, hal. 79.</div></div></details></div>`;
+}
+
+
 
 // Tabel Syuhur Istiqbal (No. 4 Hal. 67) diturunkan eksak dari Syuhur Ijtima' + 1/2 bulan sinodis (0d 18:22, H 195°20', W 14°33', K 192°54', M 14°33')
 function taqGetSyuhurIstiqbalRow(blnH) {
@@ -28080,9 +28259,7 @@ function computeTaqribiSolarEclipse(thH, blnH, latDeg, lonDeg, tzVal) {
   };
 }
 
-function gerhanaSetMethod(met) {
-  gerhanaState.method = (met === "ephemeris" || met === "taqribi" || met === "qathi") ? met : "qathi";
-  gerhanaState.detailOpen = false;
+function syncGerhanaMethodUI() {
   const sel = document.getElementById("gerhanaMethodSel");
   if (sel) sel.value = gerhanaState.method;
   const b1 = document.getElementById("btnGerhMetEphemeris");
@@ -28091,6 +28268,12 @@ function gerhanaSetMethod(met) {
   if (b1) b1.classList.toggle("active", gerhanaState.method === "ephemeris");
   if (bq) bq.classList.toggle("active", gerhanaState.method === "qathi");
   if (b2) b2.classList.toggle("active", gerhanaState.method === "taqribi");
+}
+
+function gerhanaSetMethod(met) {
+  gerhanaState.method = (met === "taqribi" || met === "qathi") ? met : "ephemeris";
+  gerhanaState.detailOpen = false;
+  syncGerhanaMethodUI();
   gerhanaRenderTab();
 }
 
@@ -28258,6 +28441,9 @@ function gerhanaOpenTaqribiDetail(id) {
         <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:8px;">
           ${BULAN_NAMA_LIST[item.blnH]} ${item.thH} H &bull; Markaz ${calEscapeHtml(loc.markazName)} (${unitLbl})
         </div>
+        <div class="cal-info-box"><b>Saringan No. 16: ${taq16Screen(item.thH,item.blnH,item.kind)?.possible?'Mungkin':'Tidak mungkin'}</b><div>${taq16Explain(taq16Screen(item.thH,item.blnH,item.kind))}</div><div>Hasil rinci di bawah ini adalah prediksi kitab, bukan konfirmasi astronomis.</div></div>
+        ${gerhanaPrayerHtml(gerhanaCompareEph(item,loc).prayer,loc,true)}
+        ${gerhanaCompareHtml(item,loc)}
         <div style="margin-bottom:10px;">${ketHTML}</div>
         <div class="table-wrap">
           <table class="harakat-tbl">
@@ -28949,6 +29135,8 @@ function gerhanaOpenQathiDetail(id) {
         <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:8px;">
           ${BULAN_NAMA_LIST[item.blnH]} ${item.thH} H &bull; Markaz ${calEscapeHtml(loc.markazName)} (${unitLbl})
         </div>
+        ${gerhanaPrayerHtml(gerhanaCompareEph(item,loc).prayer,loc,true)}
+        ${gerhanaCompareHtml(item,loc)}
         <div style="margin-bottom:10px;">${ketHTML}</div>
         <div style="font-size:11.5px; font-weight:800; color:var(--primary); margin-bottom:5px;">
           1. Iterasi ${isLunar ? "Istiqbal" : "Ijtima'"} Haqiqi (Tahun Tamm ${item.st.tTam} H &bull; Majmu'ah ${item.st.mKey} &bull; Mabsuthah ${item.st.sKey})
@@ -29100,8 +29288,10 @@ function gerhanaRenderTab() {
     }
   }
   if (gOvEl) gOvEl.innerHTML = buildPageOverrideBannerHTML(gEff.overrides, "resetGerhanaPageCfg");
-  const mode = gerhanaState.method || "qathi";
+  const mode = gerhanaState.method || "ephemeris";
   const yh = gerhanaState.yearH;
+  const taq16Host=document.getElementById("gerhanaTaq16Host");
+  if(taq16Host)taq16Host.hidden=mode!=="taqribi";
 
   const rangeHintEl = document.getElementById("gerhanaRangeHint");
   const solBody = document.getElementById("gerhanaSolarBody");
@@ -29122,15 +29312,15 @@ function gerhanaRenderTab() {
   const gEnd   = jdToGregParts(jdEnd);
   const mNames = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agt","Sep","Okt","Nov","Des"];
   const rangeText = `${mNames[gStart.month - 1]} ${gStart.year} – ${mNames[gEnd.month - 1]} ${gEnd.year} M`;
-  if (rangeHintEl) rangeHintEl.textContent = `Padanan: ${rangeText}`;
+  if (rangeHintEl) rangeHintEl.textContent = `Padanan: ${rangeText}` + (mode === "ephemeris" ? " • Hisab pendekatan Meeus; kasus batas sangat tipis perlu verifikasi katalog." : " • Status sholat mengacu pada pembanding Ephemeris.") + " • Pedoman LF PBNU: penumbra saja tidak disunnahkan.";
 
   if (mode === "ephemeris") {
-    const eclData = calGetEclipsesForRange(jdStart, jdEnd);
+    const eclData = calGetEclipsesForRange(jdStart, jdEnd, loc, isWis);
     const ephSolars = eclData.list.filter(e => e.kind === "solar");
     const ephLunars = eclData.list.filter(e => e.kind === "lunar");
 
-    if (solHead) solHead.textContent = `GERHANA MATAHARI ${yh} H — EPHEMERIS (${ephSolars.length})`;
-    if (lunHead) lunHead.textContent = `GERHANA BULAN ${yh} H — EPHEMERIS (${ephLunars.length})`;
+    if (solHead) solHead.textContent = `GERHANA MATAHARI ${yh} H — EPHEMERIS`;
+    if (lunHead) lunHead.textContent = `GERHANA BULAN ${yh} H — EPHEMERIS`;
 
     const shortMk = loc.markazName.split(",")[0];
     solBody.innerHTML = ephSolars.length ? ephSolars.map(e => {
@@ -29140,8 +29330,7 @@ function gerhanaRenderTab() {
       const jdCivilLoc = Math.floor(calJdFromDate(dLoc.year, dLoc.month, dLoc.day, 12.0) + 0.5);
       const hE = calGregToHijri(dLoc.year, dLoc.month, dLoc.day, calState.hijriCorr);
       const titleDisp = locSol.visible ? `Gerhana Matahari ${locSol.localType}` : `${e.title} (Global)`;
-      const pillCls = locSol.visible ? "all" : "none";
-      const pillTxt = locSol.visible ? `Terlihat di ${shortMk}` : `Tidak terlihat di ${shortMk}`;
+      const prayer = gerhanaPrayerStatus(e,locSol);
       const pkLocalStr = locSol.visible ? fmtGerhEph(locSol.jdPeak).split(" ").pop() : "—";
       const stLocalStr = locSol.visible ? fmtGerhEph(locSol.jdVisStart).split(" ").pop().slice(0, 5) : "";
       const enLocalStr = locSol.visible ? fmtGerhEph(locSol.jdVisEnd).split(" ").pop().slice(0, 5) : "";
@@ -29150,17 +29339,17 @@ function gerhanaRenderTab() {
         <div class="gerh-item-card is-solar">
           <div class="gerh-item-top">
             <div class="gerh-item-title">${titleDisp}</div>
-            <span class="ecl-vis-pill ${pillCls}" style="margin-top:0;">${calEscapeHtml(pillTxt)}</span>
           </div>
           <div class="gerh-item-date">${hE.day} ${BULAN_NAMA_LIST[hE.month]} ${hE.year} H &bull; ${formatGregFullWithPasaran(jdCivilLoc)}</div>
+          ${gerhanaPrayerHtml(prayer,loc)}
           <div class="gerh-mini-grid">
             <div class="gerh-mini-box">
-              <div class="gerh-mini-k">${locSol.visible ? ("Puncak di " + calEscapeHtml(shortMk)) : ("Status di " + calEscapeHtml(shortMk))}</div>
-              <div class="gerh-mini-v">${locSol.visible ? (pkLocalStr + " " + tzLabel) : "Tidak terlihat"}</div>
+              <div class="gerh-mini-k">${locSol.visible ? ("Puncak di " + calEscapeHtml(shortMk)) : "Puncak lokal"}</div>
+              <div class="gerh-mini-v">${locSol.visible ? (pkLocalStr + " " + tzLabel) : "—"}</div>
               <div style="font-size:10px;color:var(--muted);">${locSol.visible ? (`~${locSol.pct}% tertutup &bull; Alt +${locSol.sunAltPeak.toFixed(1)}&deg;`) : locSol.reason}</div>
             </div>
             <div class="gerh-mini-box">
-              <div class="gerh-mini-k">Tampak di Markaz (Mulai–Akhir)</div>
+              <div class="gerh-mini-k">Fase di Markaz (Mulai–Akhir)</div>
               <div class="gerh-mini-v">${locSol.visible ? (`${stLocalStr}–${enLocalStr} ${tzLabel}`) : "—"}</div>
               <div style="font-size:10px;color:var(--muted);">${locSol.visible ? (`C1–C4 &bull; ${cutNote}`) : "Tidak tampak di markaz"}</div>
             </div>
@@ -29175,31 +29364,31 @@ function gerhanaRenderTab() {
       const pkStr = fmtGerhEph(e.jdMax).split(" ").pop();
       const stStr = locLun.visible ? fmtGerhEph(locLun.jdVisStart).split(" ").pop().slice(0, 5) : "";
       const enStr = locLun.visible ? fmtGerhEph(locLun.jdVisEnd).split(" ").pop().slice(0, 5) : "";
-      const pillCls = locLun.fullVisible ? "all" : (locLun.visible ? "part" : "none");
-      const pillTxt = locLun.fullVisible ? `Terlihat di ${shortMk}` : (locLun.visible ? `Sebagian di ${shortMk}` : `Tidak terlihat di ${shortMk}`);
-      const cutNote = locLun.cutStart ? "mulai Bulan terbit" : (locLun.cutEnd ? "hingga Bulan terbenam" : `U1–U4 &bull; ${locLun.visDurMin} mnt`);
+      const prayer = gerhanaPrayerStatus(e,locLun);
+      const cutNote = locLun.cutStart&&locLun.cutEnd?"sebagian fase di atas ufuk":locLun.cutStart ? "mulai Bulan terbit" : (locLun.cutEnd ? "hingga Bulan terbenam" : `P1–P4 &bull; ${locLun.visDurMin} mnt`);
       return `
         <div class="gerh-item-card is-lunar">
           <div class="gerh-item-top">
             <div class="gerh-item-title">${e.title}</div>
-            <span class="ecl-vis-pill ${pillCls}" style="margin-top:0;">${calEscapeHtml(pillTxt)}</span>
           </div>
           <div class="gerh-item-date">${hE.day} ${BULAN_NAMA_LIST[hE.month]} ${hE.year} H &bull; ${formatGregFullWithPasaran(e.jdInt)}</div>
+          ${gerhanaPrayerHtml(prayer,loc)}
           <div class="gerh-mini-grid">
             <div class="gerh-mini-box">
-              <div class="gerh-mini-k">${locLun.visible ? ("Puncak di " + calEscapeHtml(shortMk)) : ("Status di " + calEscapeHtml(shortMk))}</div>
-              <div class="gerh-mini-v">${locLun.visible ? (pkStr + " " + tzLabel) : "Tidak terlihat"}</div>
-              <div style="font-size:10px;color:var(--muted);">${locLun.visible ? (`Alt puncak ${locLun.altMax >= 0 ? "+" : ""}${locLun.altMax.toFixed(1)}&deg;`) : "Bulan di bawah ufuk"}</div>
+              <div class="gerh-mini-k">Puncak global</div>
+              <div class="gerh-mini-v">${pkStr + " " + tzLabel}</div>
+              <div style="font-size:10px;color:var(--muted);">${locLun.peakVisible ? "Di atas ufuk" : "Bulan di bawah ufuk"} &bull; ${locLun.altMax.toFixed(1)}&deg;</div>
             </div>
             <div class="gerh-mini-box">
-              <div class="gerh-mini-k">Tampak di Markaz (Mulai–Akhir)</div>
+              <div class="gerh-mini-k">Fase di Markaz (Mulai–Akhir)</div>
               <div class="gerh-mini-v">${locLun.visible ? (`${stStr}–${enStr} ${tzLabel}`) : "—"}</div>
               <div style="font-size:10px;color:var(--muted);">${locLun.visible ? cutNote : "Tidak tampak di markaz"}</div>
             </div>
           </div>
-          <button type="button" class="cal-btn-secondary" onclick="calOpenEclipseModal('${e.id}', true)">Detail P1–U4 Lokal &amp; Wilayah Indonesia &rarr;</button>
+          ${e.lunarType==='penumbral'?'<div style="font-size:11px;color:var(--muted);margin:5px 0;">Penumbra saja; tidak ada kontak U1–U4. Keterlihatan mata tidak dijamin.</div>':(!locLun.umbra.visible&&locLun.visible?'<div style="font-size:11px;color:var(--muted);margin:5px 0;">Hanya fase penumbra di atas ufuk markaz.</div>':'')}
+          <button type="button" class="cal-btn-secondary" onclick="calOpenEclipseModal('${e.id}', true)">Detail Fase P1–P4 &amp; Wilayah Indonesia &rarr;</button>
         </div>`;
-    }).join("") : `<div class="gerh-empty">Tidak tercatat Gerhana Bulan (Umbra) pada tahun ${yh} H (Falak Ephemeris).</div>`;
+    }).join("") : `<div class="gerh-empty">Tidak tercatat Gerhana Bulan pada tahun ${yh} H (Falak Ephemeris).</div>`;
 
   } else if (mode === "qathi") {
     gerhanaQathiDetailStore = {};
@@ -29217,18 +29406,19 @@ function gerhanaRenderTab() {
       }
     }
 
-    if (solHead) solHead.textContent = `GERHANA MATAHARI ${yh} H — QATH'I (${qSolars.length})`;
-    if (lunHead) lunHead.textContent = `GERHANA BULAN ${yh} H — QATH'I (${qLunars.length})`;
+    if (solHead) solHead.textContent = `GERHANA MATAHARI ${yh} H — QATH'I`;
+    if (lunHead) lunHead.textContent = `GERHANA BULAN ${yh} H — QATH'I`;
 
     solBody.innerHTML = qSolars.length ? qSolars.map(it => {
       const pk = gerhanaFmtTaqTime(it.tPuncak, zonaStr, isWis);
+      const comparison = gerhanaCompareEph(it,loc);
       return `
       <div class="gerh-item-card is-solar">
         <div class="gerh-item-top">
           <div class="gerh-item-title">${it.title}</div>
-          <span class="ecl-vis-pill ${it.visibleLocal ? "all" : "none"}" style="margin-top:0;">${it.visibleLocal ? "Terlihat di Markaz" : (it.isDaytime ? "Luar Jalur" : "Gerhana Malam")}</span>
         </div>
         <div class="gerh-item-date">Akhir ${BULAN_NAMA_LIST[it.blnH]} ${it.thH} H &bull; ${formatGregFullWithPasaran(it.jdCivil)}</div>
+        ${gerhanaPrayerHtml(comparison.prayer,loc,true)}
         <div class="gerh-mini-grid">
           <div class="gerh-mini-box">
             <div class="gerh-mini-k">Pertengahan (Wasath)</div>
@@ -29241,19 +29431,21 @@ function gerhanaRenderTab() {
             <div style="font-size:10px;color:var(--muted);">${it.visibleLocal ? (it.Ashabi.toFixed(2) + " jari • " + it.warna) : "—"}</div>
           </div>
         </div>
+        ${gerhanaCompareHtml(it,loc,comparison)}
         <button type="button" class="cal-btn-secondary" onclick="gerhanaOpenQathiDetail('${it.id}')">Perhitungan Rinci Qath'i (Hal. 56–64) &rarr;</button>
       </div>`;
     }).join("") : `<div class="gerh-empty">${(yh < 1320 || yh > 1740) ? `Tabel Hisab Qath'i Al Anwar mencakup tahun <b>1320 – 1740 H</b> (tahun ${yh} H di luar jangkauan tabel).` : `Tidak ada potensi Gerhana Matahari pada tahun ${yh} H menurut Hisab Qath'i Al Anwar.`}</div>`;
 
     lunBody.innerHTML = qLunars.length ? qLunars.map(it => {
       const pk = gerhanaFmtTaqTime(it.tPuncak, zonaStr, isWis);
+      const comparison = gerhanaCompareEph(it,loc);
       return `
       <div class="gerh-item-card is-lunar">
         <div class="gerh-item-top">
           <div class="gerh-item-title">${it.title}</div>
-          <span class="ecl-vis-pill ${it.isMalam ? "all" : "none"}" style="margin-top:0;">${it.isMalam ? "Gerhana Malam (Terlihat)" : "Gerhana Siang"}</span>
         </div>
         <div class="gerh-item-date">14 ${BULAN_NAMA_LIST[it.blnH]} ${it.thH} H &bull; ${formatGregFullWithPasaran(it.jdCivil)}</div>
+        ${gerhanaPrayerHtml(comparison.prayer,loc,true)}
         <div class="gerh-mini-grid">
           <div class="gerh-mini-box">
             <div class="gerh-mini-k">Pertengahan (Wasath)</div>
@@ -29266,38 +29458,43 @@ function gerhanaRenderTab() {
             <div style="font-size:10px;color:var(--muted);">${it.L_jari.toFixed(2)} jari${it.isTotal ? " (Total)" : ""} &bull; ${it.warna}</div>
           </div>
         </div>
+        ${gerhanaCompareHtml(it,loc,comparison)}
         <button type="button" class="cal-btn-secondary" onclick="gerhanaOpenQathiDetail('${it.id}')">Perhitungan Rinci Qath'i (Hal. 48–55) &rarr;</button>
       </div>`;
     }).join("") : `<div class="gerh-empty">${(yh < 1320 || yh > 1740) ? `Tabel Hisab Qath'i Al Anwar mencakup tahun <b>1320 – 1740 H</b> (tahun ${yh} H di luar jangkauan tabel).` : `Tidak ada Gerhana Bulan pada tahun ${yh} H menurut Hisab Qath'i Al Anwar.`}</div>`;
 
   } else {
     gerhanaTaqDetailStore = {};
-    const taqSolars = [], taqLunars = [];
+    const taqSolars = [], taqLunars = [], screenRows=[];
     for (let m = 1; m <= 12; m++) {
+      const solar=taq16Screen(yh,m,'solar'), lunar=taq16Screen(yh,m,'lunar');
       const sItem = computeTaqribiSolarEclipse(yh, m, loc.latDeg, loc.lonDeg, loc.tz);
       if (sItem) {
         gerhanaTaqDetailStore[sItem.id] = sItem;
-        taqSolars.push(sItem);
+        if (!solar || solar.possible) taqSolars.push(sItem);
       }
       const lItem = computeTaqribiLunarEclipse(yh, m, loc.latDeg, loc.lonDeg, loc.tz);
       if (lItem) {
         gerhanaTaqDetailStore[lItem.id] = lItem;
-        taqLunars.push(lItem);
+        if (!lunar || lunar.possible) taqLunars.push(lItem);
       }
+      screenRows.push({m,solar,lunar,solarDetail:sItem,lunarDetail:lItem});
     }
+    gerhanaRenderTaq16(yh,screenRows);
 
-    if (solHead) solHead.textContent = `GERHANA MATAHARI ${yh} H — TAQRIBI (${taqSolars.length})`;
-    if (lunHead) lunHead.textContent = `GERHANA BULAN ${yh} H — TAQRIBI (${taqLunars.length})`;
+    if (solHead) solHead.textContent = `GERHANA MATAHARI ${yh} H — TAQRIBI`;
+    if (lunHead) lunHead.textContent = `GERHANA BULAN ${yh} H — TAQRIBI`;
 
     solBody.innerHTML = taqSolars.length ? taqSolars.map(it => {
       const pk = gerhanaFmtTaqTime(it.tPuncak, zonaStr, isWis);
+      const comparison = gerhanaCompareEph(it,loc);
       return `
       <div class="gerh-item-card is-solar">
         <div class="gerh-item-top">
           <div class="gerh-item-title">${it.title}</div>
-          <span class="ecl-vis-pill ${it.visibleLocal ? "all" : "none"}" style="margin-top:0;">${it.visibleLocal ? "Terlihat di Markaz" : (it.isDaytime ? "Luar Jalur" : "Gerhana Malam")}</span>
         </div>
         <div class="gerh-item-date">Akhir ${BULAN_NAMA_LIST[it.blnH]} ${it.thH} H &bull; ${formatGregFullWithPasaran(it.jdCivil)}</div>
+        ${gerhanaPrayerHtml(comparison.prayer,loc,true)}
         <div class="gerh-mini-grid">
           <div class="gerh-mini-box">
             <div class="gerh-mini-k">Pertengahan (Mar'i)</div>
@@ -29310,19 +29507,21 @@ function gerhanaRenderTab() {
             <div style="font-size:10px;color:var(--muted);">Warna: ${it.warna}</div>
           </div>
         </div>
+        ${gerhanaCompareHtml(it,loc,comparison)}
         <button type="button" class="cal-btn-secondary" onclick="gerhanaOpenTaqribiDetail('${it.id}')">Perhitungan Rinci Kitab (Hal. 22) &rarr;</button>
       </div>`;
     }).join("") : `<div class="gerh-empty">Tidak ada potensi Gerhana Matahari pada tahun ${yh} H menurut Hisab Taqribi Al Anwar.</div>`;
 
     lunBody.innerHTML = taqLunars.length ? taqLunars.map(it => {
       const pk = gerhanaFmtTaqTime(it.tPuncak, zonaStr, isWis);
+      const comparison = gerhanaCompareEph(it,loc);
       return `
       <div class="gerh-item-card is-lunar">
         <div class="gerh-item-top">
           <div class="gerh-item-title">${it.title}</div>
-          <span class="ecl-vis-pill ${it.isMalam ? "all" : "none"}" style="margin-top:0;">${it.isMalam ? "Gerhana Malam (Terlihat)" : "Gerhana Siang"}</span>
         </div>
         <div class="gerh-item-date">14 ${BULAN_NAMA_LIST[it.blnH]} ${it.thH} H &bull; ${formatGregFullWithPasaran(it.jdCivil)}</div>
+        ${gerhanaPrayerHtml(comparison.prayer,loc,true)}
         <div class="gerh-mini-grid">
           <div class="gerh-mini-box">
             <div class="gerh-mini-k">Pertengahan (Wasath)</div>
@@ -29335,6 +29534,7 @@ function gerhanaRenderTab() {
             <div style="font-size:10px;color:var(--muted);">${it.isTotal ? ("Total &bull; Makts " + Math.round(it.saahMaktsSec/60) + "m") : (it.ashabiJari.toFixed(1) + " jari")} &bull; ${it.warna}</div>
           </div>
         </div>
+        ${gerhanaCompareHtml(it,loc,comparison)}
         <button type="button" class="cal-btn-secondary" onclick="gerhanaOpenTaqribiDetail('${it.id}')">Perhitungan Rinci Kitab (Hal. 19) &rarr;</button>
       </div>`;
     }).join("") : `<div class="gerh-empty">Tidak ada potensi Gerhana Bulan pada tahun ${yh} H menurut Hisab Taqribi Al Anwar.</div>`;

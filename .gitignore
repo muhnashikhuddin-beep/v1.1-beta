@@ -1,0 +1,16 @@
+.gradle/
+**/build/
+local.properties
+test-output/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*Cadangan*.json
+FalakSigningPrivate/
+KalenderFalakBackup/
+
+*.pfx
+KEYSTORE_B64.txt
+KEYSTORE_PASSWORD.txt
+Kalender_Falak_Signing_Key_PRIVAT.zip
