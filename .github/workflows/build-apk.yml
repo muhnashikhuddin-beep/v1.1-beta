@@ -20,7 +20,9 @@ jobs:
           set -euo pipefail
           test -f settings.gradle && test -f app/src/main/assets/index.html || { echo '::error::Extract the project ZIP into the repository root.'; exit 1; }
           grep -F 'applicationId "com.kalender.falak"' app/build.gradle
-          grep -Eq '^ *versionCode +[0-9]+ *
+          grep -Eq '^ *versionCode +[0-9]+ *$' app/build.gradle
+          grep -Eq '^ *versionName +"[0-9]+(\.[0-9]+)+" *$' app/build.gradle
+          test -s signing/release-cert.sha256
       - name: Check release secrets
         shell: bash
         env:
