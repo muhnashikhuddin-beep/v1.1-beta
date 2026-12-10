@@ -211,6 +211,16 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    private static void scheduleMinuteRefresh(Context context) {
+        try {
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent i = new Intent(context, FalakWidgetProvider.class).setAction(ACTION_REFRESH);
+            PendingIntent pi = PendingIntent.getBroadcast(context, 1002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.set(AlarmManager.RTC, System.currentTimeMillis() + 60_000L, pi);
+        } catch (Exception ignored) {}
+    }
+
     private static void cancelRefresh(Context context) {
         try {
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
@@ -221,6 +231,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                     context, 1001, i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.cancel(pi);
+            am.cancel(PendingIntent.getBroadcast(context, 1002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } catch (Exception ignored) {
         }
     }
@@ -577,6 +588,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
 
         long nextTransitionMs = Math.min(nextPrayerEpochMs + 1000L, tomStartMs + 2000L);
         scheduleExactRefreshAt(context, nextTransitionMs);
+        if ("full".equals(widgetMode)) scheduleMinuteRefresh(context);
 
         if ("center".equals(widgetMode) || "compact".equals(widgetMode)) {
             views.setViewVisibility(R.id.boxWidgetModeFull, View.GONE);
@@ -670,15 +682,16 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.tvWidgetZoneCentered, unitLabel);
 
         long remainingMs = Math.max(0L, nextPrayerEpochMs - nowEpochMs);
-        long baseElapsed = SystemClock.elapsedRealtime() + remainingMs;
+        long minutes = (remainingMs + 59_999L) / 60_000L;
+        String remainingText = String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
 
         views.setTextViewText(R.id.tvWidgetNextHeader, nextHeader);
-        views.setChronometerCountDown(R.id.chrWidgetCountdown, true);
-        views.setChronometer(R.id.chrWidgetCountdown, baseElapsed, "-%s", true);
+        views.setChronometer(R.id.chrWidgetCountdown, SystemClock.elapsedRealtime(), null, false);
+        views.setTextViewText(R.id.chrWidgetCountdown, remainingText);
 
         views.setTextViewText(R.id.tvWidgetNextHeaderCentered, nextHeader);
-        views.setChronometerCountDown(R.id.chrWidgetCountdownCentered, true);
-        views.setChronometer(R.id.chrWidgetCountdownCentered, baseElapsed, "-%s", true);
+        views.setChronometer(R.id.chrWidgetCountdownCentered, SystemClock.elapsedRealtime(), null, false);
+        views.setTextViewText(R.id.chrWidgetCountdownCentered, remainingText);
 
         if ("centered".equals(layoutStyle)) {
             views.setViewVisibility(R.id.boxTopColumns, View.GONE);
