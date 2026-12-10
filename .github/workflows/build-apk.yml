@@ -71,7 +71,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle :app:assembleRelease --no-daemon --stacktrace
+          BUILD_LOG="$RUNNER_TEMP/falak-release-build.log"
+          for attempt in 1 2 3; do
+            echo "Release build attempt $attempt/3"
+            if gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee "$BUILD_LOG"; then
+              break
+            fi
+            if ! grep -Eq 'status code 429|HTTP 429|429 Too Many Requests' "$BUILD_LOG" || [[ "$attempt" -eq 3 ]]; then
+              exit 1
+            fi
+            echo "::warning::Dependency repository rate limit (HTTP 429); retrying release build."
+            sleep "$((attempt * 30))"
+          done
           test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Sign and verify release APK with permanent key
         shell: bash
