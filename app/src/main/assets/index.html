@@ -8783,6 +8783,11 @@
   @media(min-width:768px){.ca-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.ca-options{grid-template-columns:repeat(4,minmax(0,1fr));}}
 
 </style>
+
+<style id="falak-thin-calendar-grid">
+#tab-kalender .cal-cell:not(.selected):not(.today):not(.has-box):not([data-ca-marker="box"]):not([data-ca-marker="square"]), #tab-kalender .cal-cell:not(.selected):not(.today):not(.has-box):not([data-ca-marker]) { border:1px solid rgba(105,143,128,.25); border-radius:9px; }
+#tab-kalender .cal-cell.outside:not(.selected):not(.today):not(.has-box) { border-color:rgba(105,143,128,.15); }
+</style>
 </head>
 <body>
 
