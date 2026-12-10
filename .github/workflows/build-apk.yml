@@ -1,0 +1,125 @@
+name: Build Kalender Falak APK
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Audit (no APK), candidate v1.0, or final v1.1'
+        required: true
+        default: audit
+        type: choice
+        options: [audit, candidate, release_v11]
+      device_tests_passed:
+        description: 'Only for v1.1: candidate upgrade and device tests passed'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MODE: ${{ inputs.mode || 'audit' }}
+      DEVICE_TESTS_PASSED: ${{ inputs.device_tests_passed || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify project and release gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f settings.gradle && test -f app/src/main/assets/index.html || { echo '::error::Extract the latest project ZIP into the repository root. Do not leave multiple projects or ZIPs.'; exit 1; }
+          grep -F 'applicationId "com.kalender.falak"' app/build.gradle
+          grep -Fx '        versionCode 92' app/build.gradle
+          grep -Fx '        versionName "1.0"' app/build.gradle
+          if [[ "$MODE" == release_v11 ]]; then
+            [[ "$DEVICE_TESTS_PASSED" == true ]] || { echo '::error::Complete the signed candidate upgrade and device tests before releasing v1.1.'; exit 1; }
+            sed -i 's/versionCode 92/versionCode 93/;s/versionName "1.0"/versionName "1.1"/' app/build.gradle
+            sed -i 's/Kalender Falak v1\.0/Kalender Falak v1.1/g' app/src/main/assets/index.html
+          fi
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run offline astronomical and UI regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/ephemeris-kemenag.cjs
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          BROWSER=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')
+          for test in tests/*.py; do python "$test" "$BROWSER"; done
+      - name: Compile Android and run lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+          gradle :app:assembleRelease :app:lintRelease --no-daemon --stacktrace
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
+          echo 'Unsigned Android build compiled. Not an installable update.'
+      - name: Sign with the original APK key and verify update identity
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'audit' }}
+        id: signed
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.FALAK_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.FALAK_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FALAK_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.FALAK_KEY_PASSWORD }}
+          OLD_CERT: ${{ vars.FALAK_OLD_CERT_SHA256 }}
+          OLD_CODE: ${{ vars.FALAK_OLD_VERSION_CODE }}
+        run: |
+          set -euo pipefail
+          for var in KEYSTORE_B64 KS_PASS KEY_ALIAS KEY_PASS OLD_CERT OLD_CODE; do
+            [[ -n "${!var}" ]] || { echo "::error::Missing $var. A matching original signing key and old APK identity are required."; exit 1; }
+          done
+          [[ "$OLD_CODE" =~ ^[0-9]+$ ]] || { echo '::error::Invalid old APK version code'; exit 1; }
+          EXPECTED=$(printf '%s' "$OLD_CERT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]] || { echo '::error::Invalid SHA-256 certificate fingerprint'; exit 1; }
+          VERSION=1.0; CODE=92
+          if [[ "$MODE" == release_v11 ]]; then VERSION=1.1; CODE=93; fi
+          (( 10#$OLD_CODE <= CODE )) || { echo '::error::APK would be a version downgrade'; exit 1; }
+          if [[ "$MODE" == release_v11 ]]; then (( 10#$OLD_CODE < CODE )) || { echo '::error::Release versionCode must exceed old versionCode'; exit 1; }; fi
+          KEYFILE="$RUNNER_TEMP/falak-original.keystore"
+          ALIGNED="$RUNNER_TEMP/falak-aligned.apk"
+          trap 'rm -f "$KEYFILE" "$ALIGNED"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYFILE"
+          TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/34.0.0"
+          mkdir -p "$RUNNER_TEMP/falak-release"
+          NAME="Kalender-Falak-v${VERSION}.apk"
+          if [[ "$MODE" == candidate ]]; then NAME="Kalender-Falak-v1.0-Uji.apk"; fi
+          APK="$RUNNER_TEMP/falak-release/$NAME"
+          "$TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$ALIGNED"
+          "$TOOLS/apksigner" sign --ks "$KEYFILE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$APK" "$ALIGNED"
+          CERT_INFO=$("$TOOLS/apksigner" verify --verbose --print-certs "$APK")
+          printf '%s\n' "$CERT_INFO"
+          ACTUAL=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')
+          [[ "$ACTUAL" == "$EXPECTED" ]] || { rm -f "$APK"; echo '::error::Signing certificate does not match the installed version. Do not uninstall the old app.'; exit 1; }
+          BADGING=$("$TOOLS/aapt" dump badging "$APK")
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.kalender.falak' versionCode='$CODE' versionName='$VERSION'"
+          test -s "$APK"
+          unzip -tq "$APK"
+          printf 'apk_path=%s\n' "$APK" >> "$GITHUB_OUTPUT"
+          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Upload verified APK
+        if: ${{ steps.signed.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kalender-Falak-APK-${{ inputs.mode }}
+          path: ${{ steps.signed.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 30
