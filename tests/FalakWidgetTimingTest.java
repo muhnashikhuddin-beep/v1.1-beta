@@ -17,8 +17,9 @@ public final class FalakWidgetTimingTest {
         check(FalakWidgetTiming.remainingMinutes(t - 1, t) == 1, "last millisecond");
         check(FalakWidgetTiming.remainingMinutes(t, t) == 0, "at prayer");
         check(FalakWidgetTiming.remainingMinutes(t + 1, t) == 0, "never negative");
-        check(FalakWidgetTiming.nextRefreshEpochMs(t - 200*m - 500, t) == t - 200*m + 100, "countdown boundary");
-        check(FalakWidgetTiming.nextRefreshEpochMs(t - 24_000L, t) == 200*m + 100, "civil minute boundary");
+        check(FalakWidgetTiming.nextRefreshEpochMs(t - 200*m - 500, t) == t - 200*m + 500, "minimum one-second gap");
+        check(FalakWidgetTiming.nextRefreshEpochMs(t - 24_000L, t) == t + 100, "single countdown boundary");
+        check(FalakWidgetTiming.nextRefreshEpochMs(t - 4*m + 100, t) == t - 3*m + 100, "one tick per minute");
         check(FalakWidgetTiming.nextRefreshEpochMs(t, t) > t, "expired target not a busy loop");
         String d = "2026-12-11";
         check(FalakWidgetTiming.agendaRelevant(d,d,"11:34","12:00",""), "upcoming today");

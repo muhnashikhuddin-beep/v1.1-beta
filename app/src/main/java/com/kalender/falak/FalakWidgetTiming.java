@@ -12,12 +12,13 @@ final class FalakWidgetTiming {
     }
 
     static long nextRefreshEpochMs(long nowMs, long targetMs) {
-        // Align to both the civil minute (agenda) and the countdown's minute boundary.
-        long nextCivilMinute = nowMs - Math.floorMod(nowMs, MINUTE_MS) + MINUTE_MS;
+        // Use a single countdown boundary rather than two refreshes per minute.
+        // Agenda expiry can follow the same tick, with at most one minute of lag
+        // when Android delivers alarms on time.
         long minutes = remainingMinutes(nowMs, targetMs);
-        if (minutes == 0) return nextCivilMinute;
-        long nextCountdownMinute = targetMs - (minutes - 1) * MINUTE_MS;
-        return Math.min(nextCivilMinute, nextCountdownMinute) + 100L;
+        if (minutes == 0) return nowMs + MINUTE_MS;
+        long boundary = targetMs - (minutes - 1) * MINUTE_MS;
+        return Math.max(nowMs + 1000L, boundary + 100L);
     }
 
     static boolean agendaRelevant(String dateIso, String todayIso, String nowHM,

@@ -16,6 +16,7 @@ import android.graphics.RectF;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
+import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -23,6 +24,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.Calendar;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,6 +40,17 @@ public class FalakWidgetProvider extends AppWidgetProvider {
     private static final String ACTION_TICK = "com.kalender.falak.ACTION_WIDGET_MINUTE_TICK";
     public static final String EXTRA_OPEN_TAB = "open_tab";
     private static final ExecutorService BG_EXEC = Executors.newSingleThreadExecutor();
+    private static final String TAG = "FalakWidget";
+    // Cache is process-local: after restart, send one complete layout again.
+    private static final Map<Integer, RenderState> RENDER_CACHE = new HashMap<>();
+    private static final class RenderState {
+        final List<Object> signature;
+        final String countdown;
+        RenderState(List<Object> signature, String countdown) {
+            this.signature = signature;
+            this.countdown = countdown;
+        }
+    }
 
     public static void runInBackground(Runnable task) {
         if (task == null) return;
@@ -54,7 +70,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             try {
                 AppWidgetManager mgr = AppWidgetManager.getInstance(appCtx);
                 for (int appWidgetId : idsCopy) {
-                    updateAppWidgetSafe(appCtx, mgr, appWidgetId);
+                    updateAppWidgetSafe(appCtx, mgr, appWidgetId, false);
                 }
                 ensureBackgroundSchedules(appCtx);
             } catch (Throwable ignored) {
@@ -69,11 +85,13 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
         if (context == null) return;
         final Context appCtx = context.getApplicationContext();
+        final PendingResult pr = goAsync();
         runInBackground(() -> {
             try {
-                updateAppWidgetSafe(appCtx, AppWidgetManager.getInstance(appCtx), appWidgetId);
+                updateAppWidgetSafe(appCtx, AppWidgetManager.getInstance(appCtx), appWidgetId, false);
                 ensureBackgroundSchedules(appCtx);
-            } catch (Throwable ignored) {
+            } finally {
+                if (pr != null) pr.finish();
             }
         });
     }
@@ -82,11 +100,8 @@ public class FalakWidgetProvider extends AppWidgetProvider {
     public void onEnabled(Context context) {
         super.onEnabled(context);
         if (context == null) return;
-        final Context appCtx = context.getApplicationContext();
-        runInBackground(() -> {
-            updateAllWidgets(appCtx);
-            ensureBackgroundSchedules(appCtx);
-        });
+        // onUpdate performs the initial render; do not draw twice on first placement.
+        ensureBackgroundSchedules(context.getApplicationContext());
     }
 
     public static boolean hasAnyActiveWidgets(Context context) {
@@ -108,6 +123,16 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 FalakWidgetJobService.cancelWatchdog(context);
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        super.onDeleted(context, appWidgetIds);
+        if (appWidgetIds != null) {
+            runInBackground(() -> {
+                for (int id : appWidgetIds) RENDER_CACHE.remove(id);
+            });
         }
     }
 
@@ -135,7 +160,8 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 final PendingResult pr = goAsync();
                 runInBackground(() -> {
                     try {
-                        updateAllWidgets(appCtx);
+                        updateAllWidgets(appCtx, !ACTION_REFRESH.equals(action)
+                                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action));
                         ensureBackgroundSchedules(appCtx);
                         if (!ACTION_TICK.equals(action)) PrayerAlarmScheduler.scheduleNextAlarm(appCtx);
                     } catch (Throwable ignored) {
@@ -150,7 +176,8 @@ public class FalakWidgetProvider extends AppWidgetProvider {
 
     public static void ensureBackgroundSchedules(Context context) {
         try {
-            FalakWidgetJobService.scheduleWatchdog(context);
+            if (hasAnyActiveWidgets(context)) FalakWidgetJobService.scheduleWatchdog(context);
+            else cleanupSchedulesIfNoWidgets(context);
         } catch (Throwable ignored) {
         }
     }
@@ -162,6 +189,10 @@ public class FalakWidgetProvider extends AppWidgetProvider {
     }
 
     public static void updateAllWidgets(Context context) {
+        updateAllWidgets(context, true);
+    }
+
+    private static void updateAllWidgets(Context context, boolean allowPartial) {
         try {
             if (context == null) return;
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
@@ -170,17 +201,24 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             int[] ids = mgr.getAppWidgetIds(cn);
             if (ids != null && ids.length > 0) {
                 for (int id : ids) {
-                    updateAppWidgetSafe(context, mgr, id);
+                    updateAppWidgetSafe(context, mgr, id, allowPartial);
                 }
+            } else {
+                RENDER_CACHE.clear();
+                cleanupSchedulesIfNoWidgets(context);
             }
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Widget refresh failed", e);
         }
     }
 
-    private static void updateAppWidgetSafe(Context context, AppWidgetManager mgr, int appWidgetId) {
+    private static void updateAppWidgetSafe(Context context, AppWidgetManager mgr, int appWidgetId, boolean allowPartial) {
+        if (mgr == null) return;
         try {
-            updateAppWidget(context, mgr, appWidgetId);
-        } catch (Throwable ignored) {
+            updateAppWidget(context, mgr, appWidgetId, allowPartial);
+        } catch (RuntimeException e) {
+            RENDER_CACHE.remove(appWidgetId);
+            Log.w(TAG, "Widget render failed for id " + appWidgetId, e);
         }
     }
 
@@ -194,7 +232,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                     context, 1001, i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            long minFuture = System.currentTimeMillis() + 250L;
+            long minFuture = System.currentTimeMillis() + 1000L;
             long target = Math.max(minFuture, triggerAtEpochMs);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -218,7 +256,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             if (am == null) return;
             Intent i = new Intent(context, FalakWidgetProvider.class).setAction(ACTION_TICK);
             PendingIntent pi = PendingIntent.getBroadcast(context, 1002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            long target = Math.max(System.currentTimeMillis() + 250L, triggerAtEpochMs);
+            long target = Math.max(System.currentTimeMillis() + 1000L, triggerAtEpochMs);
             // RTC is non-wakeup: keep the widget current when visible without waking
             // the phone every minute. Exact wakeup is reserved for prayer transitions.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
@@ -229,6 +267,21 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             }
             am.set(AlarmManager.RTC, target, pi);
         } catch (Exception ignored) {}
+    }
+
+    private static void cancelMinuteRefresh(Context context) {
+        try {
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            for (String action : new String[]{ACTION_TICK, ACTION_REFRESH}) {
+                Intent i = new Intent(context, FalakWidgetProvider.class).setAction(action);
+                PendingIntent pi = PendingIntent.getBroadcast(context, 1002, i,
+                        PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (pi != null) am.cancel(pi);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to cancel widget minute tick", e);
+        }
     }
 
     private static void cancelRefresh(Context context) {
@@ -301,8 +354,11 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             int bgColor, int opacityPct, int radiusDp,
             boolean borderOn, int borderColor, float borderWidthDp) {
         float density = Math.min(2.0f, context.getResources().getDisplayMetrics().density);
-        int wPx = Math.max(120, Math.min(520, Math.round(Math.max(180, Math.min(360, widthDp)) * density)));
-        int hPx = Math.max(80, Math.min(300, Math.round(Math.max(96, Math.min(220, heightDp)) * density)));
+        // A smaller, bounded bitmap limits launcher IPC and memory pressure.
+        int wPx = Math.max(120, Math.min(360, Math.round(Math.max(180, Math.min(360, widthDp)) * density)));
+        int hPx = Math.max(80, Math.min(220, Math.round(Math.max(96, Math.min(220, heightDp)) * density)));
+        density = Math.min(density, Math.min(wPx / (float) Math.max(180, Math.min(360, widthDp)),
+                hPx / (float) Math.max(96, Math.min(220, heightDp))));
 
         Bitmap bmp = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
@@ -329,7 +385,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         return bmp;
     }
 
-    static void updateAppWidget(Context context, AppWidgetManager mgr, int appWidgetId) {
+    static void updateAppWidget(Context context, AppWidgetManager mgr, int appWidgetId, boolean allowPartial) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String raw = prefs.getString(KEY_PAYLOAD, null);
 
@@ -567,17 +623,6 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         int minW = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) : 250;
         int effH = maxH > 0 ? maxH : minH;
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_falak);
-
-        try {
-            Bitmap bgBmp = buildWidgetBgBitmap(context, Math.max(250, minW), Math.max(100, effH),
-                    bgColor, opacityPct, radiusDp, borderOn, borderColor, borderWidthDp);
-            if (bgBmp != null) {
-                views.setImageViewBitmap(R.id.ivWidgetBg, bgBmp);
-            }
-        } catch (Throwable ignored) {
-        }
-
         String tzIdToUse;
         String fmt12;
         String fmt24;
@@ -602,6 +647,80 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         scheduleExactRefreshAt(context, nextTransitionMs);
         if ("full".equals(widgetMode)) {
             scheduleMinuteRefresh(context, FalakWidgetTiming.nextRefreshEpochMs(nowEpochMs, nextPrayerEpochMs));
+        } else {
+            cancelMinuteRefresh(context);
+        }
+
+        String nowHM = String.format(Locale.US, "%02d:%02d", mkNow.get(Calendar.HOUR_OF_DAY), mkNow.get(Calendar.MINUTE));
+        String[] validTitles = new String[5];
+        String[] validTags = new String[5];
+        int validAgendaCount = 0;
+
+        if (upcomingAgendasArr != null) {
+            for (int k = 0; k < upcomingAgendasArr.length() && validAgendaCount < 5; k++) {
+                JSONObject agObj = upcomingAgendasArr.optJSONObject(k);
+                if (agObj == null) continue;
+                String t = agObj.optString("title", "").trim();
+                String tm = agObj.optString("time", "").trim();
+                String dIso = agObj.optString("dateIso", "").trim();
+                String dLbl = agObj.optString("dayLabel", "").trim();
+                String endTime = agObj.has("endTime") ? agObj.optString("endTime", "") : null;
+                if (!t.isEmpty() && FalakWidgetTiming.agendaRelevant(dIso, todayIso, nowHM, tm, endTime)) {
+                    validTitles[validAgendaCount] = !tm.isEmpty() ? (tm + " • " + t) : t;
+                    validTags[validAgendaCount] = computeDynamicAgendaDayLabel(dIso, todayIso, tomIso, dLbl);
+                    validAgendaCount++;
+                }
+            }
+        }
+        if (validAgendaCount == 0 && (upcomingAgendasArr == null || upcomingAgendasArr.length() == 0)
+                && agendaTitle != null && !agendaTitle.isEmpty()
+                && (agendaDateIso == null || agendaDateIso.isEmpty() || agendaDateIso.compareTo(todayIso) >= 0)) {
+            validTitles[0] = (agendaTime != null && !agendaTime.isEmpty())
+                    ? (agendaTime + " • " + agendaTitle)
+                    : agendaTitle;
+            validTags[0] = computeDynamicAgendaDayLabel(
+                    agendaDateIso != null ? agendaDateIso.trim() : "",
+                    todayIso, tomIso,
+                    agendaDayLabel != null ? agendaDayLabel : "");
+            validAgendaCount = 1;
+        }
+
+        long minutes = FalakWidgetTiming.remainingMinutes(nowEpochMs, nextPrayerEpochMs);
+        String remainingText = String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
+        boolean fullMode = "full".equals(widgetMode);
+        // Compare everything affecting the static view, including the visible agenda list.
+        List<Object> signature = Arrays.asList(raw, widgetMode, todayIso, masehiStr, hijriStr,
+                nextHeader, tzIdToUse, Arrays.asList(prayerStrs), Arrays.asList(validTitles),
+                Arrays.asList(validTags), validAgendaCount, minW, minH, maxH,
+                context.getResources().getDisplayMetrics().density,
+                context.getResources().getConfiguration().orientation);
+        RenderState previous = RENDER_CACHE.get(appWidgetId);
+        if (allowPartial && previous != null && signature.equals(previous.signature)) {
+            if (fullMode && !remainingText.equals(previous.countdown)) {
+                RemoteViews delta = new RemoteViews(context.getPackageName(), R.layout.widget_falak_stable);
+                delta.setTextViewText(R.id.chrWidgetCountdown, remainingText);
+                delta.setTextViewText(R.id.chrWidgetCountdownCentered, remainingText);
+                try {
+                    mgr.partiallyUpdateAppWidget(appWidgetId, delta);
+                    RENDER_CACHE.put(appWidgetId, new RenderState(signature, remainingText));
+                    return;
+                } catch (RuntimeException e) {
+                    // If launcher lost the old layout, restore it with a full render below.
+                    Log.w(TAG, "Partial widget refresh failed; restoring full layout", e);
+                }
+            } else {
+                return;
+            }
+        }
+
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_falak_stable);
+        try {
+            Bitmap bgBmp = buildWidgetBgBitmap(context, Math.max(250, minW), Math.max(100, effH),
+                    bgColor, opacityPct, radiusDp, borderOn, borderColor, borderWidthDp);
+            if (bgBmp != null) {
+                views.setImageViewBitmap(R.id.ivWidgetBg, bgBmp);
+            }
+        } catch (Throwable ignored) {
         }
 
         if ("center".equals(widgetMode) || "compact".equals(widgetMode)) {
@@ -678,6 +797,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
 
             views.setOnClickPendingIntent(R.id.widgetRoot, makeOpenTabIntent(context, "kalender", 2001));
             mgr.updateAppWidget(appWidgetId, views);
+            RENDER_CACHE.put(appWidgetId, new RenderState(signature, remainingText));
             return;
         }
 
@@ -695,8 +815,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         views.setCharSequence(R.id.tcWidgetClockCentered, "setFormat24Hour", fmt24);
         views.setTextViewText(R.id.tvWidgetZoneCentered, unitLabel);
 
-        long minutes = FalakWidgetTiming.remainingMinutes(nowEpochMs, nextPrayerEpochMs);
-        String remainingText = String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
+
 
         views.setTextViewText(R.id.tvWidgetNextHeader, nextHeader);
         views.setTextViewText(R.id.chrWidgetCountdown, remainingText);
@@ -799,40 +918,6 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(R.id.tvWidgetDateCombined, (hideDateBySetting || hideDateByWidth) ? View.GONE : View.VISIBLE);
         views.setViewVisibility(R.id.boxWidgetMetaRow, (!showLocation && hideDateBySetting) ? View.GONE : View.VISIBLE);
 
-        String nowHM = String.format(Locale.US, "%02d:%02d", mkNow.get(Calendar.HOUR_OF_DAY), mkNow.get(Calendar.MINUTE));
-        String[] validTitles = new String[5];
-        String[] validTags = new String[5];
-        int validAgendaCount = 0;
-
-        if (upcomingAgendasArr != null) {
-            for (int k = 0; k < upcomingAgendasArr.length() && validAgendaCount < 5; k++) {
-                JSONObject agObj = upcomingAgendasArr.optJSONObject(k);
-                if (agObj == null) continue;
-                String t = agObj.optString("title", "").trim();
-                String tm = agObj.optString("time", "").trim();
-                String dIso = agObj.optString("dateIso", "").trim();
-                String dLbl = agObj.optString("dayLabel", "").trim();
-                String endTime = agObj.has("endTime") ? agObj.optString("endTime", "") : null;
-                if (!t.isEmpty() && FalakWidgetTiming.agendaRelevant(dIso, todayIso, nowHM, tm, endTime)) {
-                    validTitles[validAgendaCount] = !tm.isEmpty() ? (tm + " • " + t) : t;
-                    validTags[validAgendaCount] = computeDynamicAgendaDayLabel(dIso, todayIso, tomIso, dLbl);
-                    validAgendaCount++;
-                }
-            }
-        }
-        if (validAgendaCount == 0 && (upcomingAgendasArr == null || upcomingAgendasArr.length() == 0)
-                && agendaTitle != null && !agendaTitle.isEmpty()
-                && (agendaDateIso == null || agendaDateIso.isEmpty() || agendaDateIso.compareTo(todayIso) >= 0)) {
-            validTitles[0] = (agendaTime != null && !agendaTime.isEmpty())
-                    ? (agendaTime + " • " + agendaTitle)
-                    : agendaTitle;
-            validTags[0] = computeDynamicAgendaDayLabel(
-                    agendaDateIso != null ? agendaDateIso.trim() : "",
-                    todayIso, tomIso,
-                    agendaDayLabel != null ? agendaDayLabel : "");
-            validAgendaCount = 1;
-        }
-
         boolean agendaStillValid = (validAgendaCount > 0);
         if (agendaStillValid) {
             views.setTextViewText(R.id.tvWidgetAgendaText, validTitles[0]);
@@ -899,6 +984,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.btnWidgetRefresh, refreshPi);
 
         mgr.updateAppWidget(appWidgetId, views);
+        RENDER_CACHE.put(appWidgetId, new RenderState(signature, remainingText));
     }
 
     private static PendingIntent makeOpenTabIntent(Context context, String tabId, int reqCode) {
