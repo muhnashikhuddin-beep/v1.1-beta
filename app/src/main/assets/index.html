@@ -24298,7 +24298,7 @@ function androidSyncHomeWidget() {
       widgetStyles: (typeof weStyles !== "undefined") ? weStyles : null
     };
 
-    // Cari daftar agenda terdekat mulai saat ini (hari ini -> masa depan, maks 5)
+    // Siapkan sampai 30 agenda agar widget dapat menampilkan 1–5 agenda terdekat setelah agenda lama berakhir.
     try {
       const nowHM = `${String(mk.hours).padStart(2, "0")}:${String(mk.minutes).padStart(2, "0")}`;
       const tomDt = new Date(Date.UTC(y, m - 1, d + 1));
@@ -24326,9 +24326,10 @@ function androidSyncHomeWidget() {
         if (ap.length === 3 && ap[1] >= 1 && ap[1] <= 12) return `${ap[2]} ${CAL_MONTHS_SHORT[ap[1] - 1]}`;
         return iso;
       };
-      payload.upcomingAgendas = upcoming.slice(0, 5).map(ag => ({
+      payload.upcomingAgendas = upcoming.slice(0, 30).map(ag => ({
         title: String(ag.title || "").trim(),
         time: String(ag.start || "").trim(),
+        endTime: String(ag.end || "").trim(),
         dateIso: String(ag.date || ""),
         dayLabel: fmtDayLbl(String(ag.date || ""))
       }));

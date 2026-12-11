@@ -15,7 +15,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -33,6 +32,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
     public static final String PREFS_NAME = "kalender_falak_widget_prefs";
     public static final String KEY_PAYLOAD = "widget_json_payload";
     public static final String ACTION_REFRESH = "com.kalender.falak.ACTION_REFRESH_WIDGET";
+    private static final String ACTION_TICK = "com.kalender.falak.ACTION_WIDGET_MINUTE_TICK";
     public static final String EXTRA_OPEN_TAB = "open_tab";
     private static final ExecutorService BG_EXEC = Executors.newSingleThreadExecutor();
 
@@ -123,6 +123,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             super.onReceive(context, intent);
             String action = intent != null ? intent.getAction() : null;
             if (context != null && (ACTION_REFRESH.equals(action)
+                    || ACTION_TICK.equals(action)
                     || Intent.ACTION_BOOT_COMPLETED.equals(action)
                     || "android.intent.action.QUICKBOOT_POWERON".equals(action)
                     || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
@@ -136,7 +137,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                     try {
                         updateAllWidgets(appCtx);
                         ensureBackgroundSchedules(appCtx);
-                        PrayerAlarmScheduler.scheduleNextAlarm(appCtx);
+                        if (!ACTION_TICK.equals(action)) PrayerAlarmScheduler.scheduleNextAlarm(appCtx);
                     } catch (Throwable ignored) {
                     } finally {
                         try { pr.finish(); } catch (Throwable ignored) {}
@@ -193,7 +194,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                     context, 1001, i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            long minFuture = System.currentTimeMillis() + 5000L;
+            long minFuture = System.currentTimeMillis() + 250L;
             long target = Math.max(minFuture, triggerAtEpochMs);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -211,13 +212,22 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static void scheduleMinuteRefresh(Context context) {
+    private static void scheduleMinuteRefresh(Context context, long triggerAtEpochMs) {
         try {
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
-            Intent i = new Intent(context, FalakWidgetProvider.class).setAction(ACTION_REFRESH);
+            Intent i = new Intent(context, FalakWidgetProvider.class).setAction(ACTION_TICK);
             PendingIntent pi = PendingIntent.getBroadcast(context, 1002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            am.set(AlarmManager.RTC, System.currentTimeMillis() + 60_000L, pi);
+            long target = Math.max(System.currentTimeMillis() + 250L, triggerAtEpochMs);
+            // RTC is non-wakeup: keep the widget current when visible without waking
+            // the phone every minute. Exact wakeup is reserved for prayer transitions.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+                try {
+                    am.setExact(AlarmManager.RTC, target, pi);
+                    return;
+                } catch (SecurityException ignored) {}
+            }
+            am.set(AlarmManager.RTC, target, pi);
         } catch (Exception ignored) {}
     }
 
@@ -231,6 +241,8 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                     context, 1001, i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.cancel(pi);
+            am.cancel(PendingIntent.getBroadcast(context, 1002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            i.setAction(ACTION_TICK);
             am.cancel(PendingIntent.getBroadcast(context, 1002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } catch (Exception ignored) {
         }
@@ -586,9 +598,11 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             fmt24 = "HH:mm";
         }
 
-        long nextTransitionMs = Math.min(nextPrayerEpochMs + 1000L, tomStartMs + 2000L);
+        long nextTransitionMs = Math.min(nextPrayerEpochMs + 250L, tomStartMs + 250L);
         scheduleExactRefreshAt(context, nextTransitionMs);
-        if ("full".equals(widgetMode)) scheduleMinuteRefresh(context);
+        if ("full".equals(widgetMode)) {
+            scheduleMinuteRefresh(context, FalakWidgetTiming.nextRefreshEpochMs(nowEpochMs, nextPrayerEpochMs));
+        }
 
         if ("center".equals(widgetMode) || "compact".equals(widgetMode)) {
             views.setViewVisibility(R.id.boxWidgetModeFull, View.GONE);
@@ -681,16 +695,13 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         views.setCharSequence(R.id.tcWidgetClockCentered, "setFormat24Hour", fmt24);
         views.setTextViewText(R.id.tvWidgetZoneCentered, unitLabel);
 
-        long remainingMs = Math.max(0L, nextPrayerEpochMs - nowEpochMs);
-        long minutes = (remainingMs + 59_999L) / 60_000L;
+        long minutes = FalakWidgetTiming.remainingMinutes(nowEpochMs, nextPrayerEpochMs);
         String remainingText = String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
 
         views.setTextViewText(R.id.tvWidgetNextHeader, nextHeader);
-        views.setChronometer(R.id.chrWidgetCountdown, SystemClock.elapsedRealtime(), null, false);
         views.setTextViewText(R.id.chrWidgetCountdown, remainingText);
 
         views.setTextViewText(R.id.tvWidgetNextHeaderCentered, nextHeader);
-        views.setChronometer(R.id.chrWidgetCountdownCentered, SystemClock.elapsedRealtime(), null, false);
         views.setTextViewText(R.id.chrWidgetCountdownCentered, remainingText);
 
         if ("centered".equals(layoutStyle)) {
@@ -788,6 +799,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(R.id.tvWidgetDateCombined, (hideDateBySetting || hideDateByWidth) ? View.GONE : View.VISIBLE);
         views.setViewVisibility(R.id.boxWidgetMetaRow, (!showLocation && hideDateBySetting) ? View.GONE : View.VISIBLE);
 
+        String nowHM = String.format(Locale.US, "%02d:%02d", mkNow.get(Calendar.HOUR_OF_DAY), mkNow.get(Calendar.MINUTE));
         String[] validTitles = new String[5];
         String[] validTags = new String[5];
         int validAgendaCount = 0;
@@ -800,14 +812,16 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 String tm = agObj.optString("time", "").trim();
                 String dIso = agObj.optString("dateIso", "").trim();
                 String dLbl = agObj.optString("dayLabel", "").trim();
-                if (!t.isEmpty() && (dIso.isEmpty() || dIso.compareTo(todayIso) >= 0)) {
+                String endTime = agObj.has("endTime") ? agObj.optString("endTime", "") : null;
+                if (!t.isEmpty() && FalakWidgetTiming.agendaRelevant(dIso, todayIso, nowHM, tm, endTime)) {
                     validTitles[validAgendaCount] = !tm.isEmpty() ? (tm + " • " + t) : t;
                     validTags[validAgendaCount] = computeDynamicAgendaDayLabel(dIso, todayIso, tomIso, dLbl);
                     validAgendaCount++;
                 }
             }
         }
-        if (validAgendaCount == 0 && agendaTitle != null && !agendaTitle.isEmpty()
+        if (validAgendaCount == 0 && (upcomingAgendasArr == null || upcomingAgendasArr.length() == 0)
+                && agendaTitle != null && !agendaTitle.isEmpty()
                 && (agendaDateIso == null || agendaDateIso.isEmpty() || agendaDateIso.compareTo(todayIso) >= 0)) {
             validTitles[0] = (agendaTime != null && !agendaTime.isEmpty())
                     ? (agendaTime + " • " + agendaTitle)

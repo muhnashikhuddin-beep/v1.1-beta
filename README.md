@@ -1,6 +1,6 @@
 # Kalender Falak v1.2 - Signed Release
 
-Versi 1.2 (versionCode 95), package `com.kalender.falak`.
+Versi 1.2 (versionCode 96), package `com.kalender.falak`.
 
 ## Build APK di GitHub
 
@@ -23,6 +23,12 @@ Coba instal APK v1.2 terlebih dahulu. Jika Android menolak karena tanda tangan b
 ## Validasi
 
 v1.2 menggunakan HTML hasil audit kelayakan dan revisi DMS/pembaruan terakhir. Nomor versi di judul, metadata, panduan, pengaturan, dan teks berbagi diselaraskan. Ekspor ijtima menampilkan irtifa dalam DMS dan elongasi desimal; penghubung Android mendukung penyimpanan XLSX biner. Package ID, data lokal, dan sertifikat rilis tetap dipertahankan. Uji sintaks JavaScript lokal telah lulus; GitHub Actions menjalankan uji Ephemeris dan verifikasi APK bertanda tangan. Instalasi fisik belum diverifikasi.
+
+## Perbaikan widget v1.2 (96)
+
+- Countdown tetap HH:mm tanpa angka negatif, dengan pembaruan pada batas menit dan perpindahan sholat. Alarm menit tidak membangunkan perangkat; bila Android membatasi alarm, pembaruan dapat tertunda. WIS tetap memakai siklus 12 jam sebagaimana panduan, tanpa mengubah rumus hisab.
+- Agenda berakhir disaring secara native setelah waktunya lewat; payload memuat waktu selesai dan hingga 30 agenda cadangan. Payload lama tetap kompatibel dan disinkron ulang saat aplikasi dibuka.
+- Tambahkan uji Java mandiri untuk batas countdown dan agenda. Pengujian fisik Android belum dilakukan.
 
 ## Riwayat v1.1 (arsip)
 

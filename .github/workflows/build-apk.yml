@@ -67,6 +67,11 @@ jobs:
           printf 'FALAK_SDK_ROOT=%s\n' "$SDK_ROOT" >> "$GITHUB_ENV"
       - name: Check Ephemeris and JavaScript
         run: node tests/ephemeris-kemenag.cjs
+      - name: Test widget timing and agenda expiry
+        run: |
+          mkdir -p "$RUNNER_TEMP/widget-test"
+          javac -d "$RUNNER_TEMP/widget-test" app/src/main/java/com/kalender/falak/FalakWidgetTiming.java tests/FalakWidgetTimingTest.java
+          java -cp "$RUNNER_TEMP/widget-test" com.kalender.falak.FalakWidgetTimingTest
       - name: Build release APK
         shell: bash
         run: |

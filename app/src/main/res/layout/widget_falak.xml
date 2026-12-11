@@ -80,12 +80,11 @@
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
-                <Chronometer
+                <TextView
                     android:id="@+id/chrWidgetCountdown"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:countDown="true"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FDE68A"
@@ -151,12 +150,11 @@
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
 
-                <Chronometer
+                <TextView
                     android:id="@+id/chrWidgetCountdownCentered"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:countDown="true"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FDE68A"
