@@ -1,28 +1,30 @@
-# Kalender Falak v1.1 - Signed Release
+# Kalender Falak v1.2 - Signed Release
 
-Versi 1.1 (versionCode 94), package `com.kalender.falak`.
+Versi 1.2 (versionCode 95), package `com.kalender.falak`.
 
 ## Build APK di GitHub
 
 1. Tambahkan repository Actions Secrets `KEYSTORE_B64` dan `KEYSTORE_PASSWORD` dari paket signing privat yang disimpan di luar GitHub.
 2. Buka Actions > Build Kalender Falak APK > Run workflow. Push ke main/master juga memicu build otomatis.
-3. Unduh artifact `Kalender-Falak-APK-v1.1-release` dari run sukses. APK memakai sertifikat tetap yang diperiksa melalui SHA-256 di `signing/release-cert.sha256`.
+3. Unduh artifact `Kalender-Falak-APK-v1.2-release` dari run sukses. APK memakai sertifikat tetap yang diperiksa melalui SHA-256 di `signing/release-cert.sha256`.
 
 Jangan commit keystore atau password. Setiap update wajib memakai sertifikat yang sama, package ID yang sama dan versionCode lebih tinggi. Peralihan dari debug ke release memerlukan cadangan data dan instalasi ulang bila Android menolak tanda tangan berbeda.
 
 ## Data lama
 
-**Jangan uninstall v1.0 sebelum APK v1.1 tersedia dan cadangan agenda sudah tersimpan.**
+**Jangan uninstall versi sebelumnya sebelum APK v1.2 tersedia dan cadangan agenda sudah tersimpan.**
 
 Di aplikasi lama buka Kalender > Sinkronisasi Google Kalender & Cadangan Agenda, lalu pilih **Simpan Cadangan** (.ics). Pastikan file dapat ditemukan di Download dan simpan salinan terpisah. Cadangan .ics hanya mencakup agenda, bukan semua pengaturan dan alarm. Catat pengaturan penting atau ambil screenshot.
 
-Coba instal APK v1.1 terlebih dahulu. Jika Android menolak karena tanda tangan berbeda, pembaruan langsung tidak bisa dilakukan. Setelah memastikan cadangan aman, uninstall v1.0 satu kali, instal v1.1, lalu buka Pengaturan > Sinkronisasi & Cadangan > Cadangan & Pulihkan dan impor agenda (.ics). Jangan impor dua kali. Jika memiliki cadangan lengkap JSON, pulihkan itu sebagai alternatif, bukan bersama .ics. Izin Android, widget, alarm, dan pengaturan yang tidak dicadangkan perlu diatur kembali.
+Coba instal APK v1.2 terlebih dahulu. Jika Android menolak karena tanda tangan berbeda, pembaruan langsung tidak bisa dilakukan. Setelah memastikan cadangan aman, uninstall versi lama satu kali, instal v1.2, lalu buka Pengaturan > Sinkronisasi & Cadangan > Cadangan & Pulihkan dan impor agenda (.ics). Jangan impor dua kali. Jika memiliki cadangan lengkap JSON, pulihkan itu sebagai alternatif, bukan bersama .ics. Izin Android, widget, alarm, dan pengaturan yang tidak dicadangkan perlu diatur kembali.
 
 **Catatan:** APK release menggunakan kunci tetap; jangan menghapus kunci privat dan cadangannya.
 
 ## Validasi
 
-Kode HTML dan Java identik dengan calon v1.1 Migrasi; hanya workflow dan README yang diubah. Rumus hisab, 178 titik uji, agenda, pengaturan, dan fungsi cadangan lengkap dipertahankan. Uji JavaScript/Ephemeris dijalankan otomatis. Build Android langsung dan instalasi di HP belum diuji oleh pembuat paket; laporan audit lama tidak membuktikan build APK ini.
+v1.2 menggunakan HTML hasil audit kelayakan dan revisi DMS/pembaruan terakhir. Nomor versi di judul, metadata, panduan, pengaturan, dan teks berbagi diselaraskan. Ekspor ijtima menampilkan irtifa dalam DMS dan elongasi desimal; penghubung Android mendukung penyimpanan XLSX biner. Package ID, data lokal, dan sertifikat rilis tetap dipertahankan. Uji sintaks JavaScript lokal telah lulus; GitHub Actions menjalankan uji Ephemeris dan verifikasi APK bertanda tangan. Instalasi fisik belum diverifikasi.
+
+## Riwayat v1.1 (arsip)
 
 ## Revisi Gerhana (v1.1, tetap rilis biasa)
 

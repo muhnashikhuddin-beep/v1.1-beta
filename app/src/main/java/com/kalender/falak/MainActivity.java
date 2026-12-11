@@ -752,8 +752,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean saveTextFile(String filename, String content, String mimeType) {
+            if (content == null) return false;
+            return saveBytesFile(filename, content.getBytes(StandardCharsets.UTF_8), mimeType);
+        }
+
+        @JavascriptInterface
+        public boolean saveBase64File(String filename, String content, String mimeType) {
+            if (content == null) return false;
             try {
-                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                return saveBytesFile(filename, android.util.Base64.decode(content, android.util.Base64.DEFAULT), mimeType);
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+        }
+
+        private boolean saveBytesFile(String filename, byte[] bytes, String mimeType) {
+            if (filename == null || filename.isEmpty() || ".".equals(filename) || "..".equals(filename)
+                    || !new File(filename).getName().equals(filename) || filename.indexOf('\\') >= 0) return false;
+            try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.Downloads.DISPLAY_NAME, filename);
