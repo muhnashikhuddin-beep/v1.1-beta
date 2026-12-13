@@ -1,0 +1,30 @@
+name: Uji data Overture Rembang-Sarang
+on:
+  push:
+    branches: [uji-overture-rembang]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install official Overture CLI
+        run: pip install overturemaps
+      - name: Download public places dataset
+        run: |
+          mkdir -p hasil-uji
+          overturemaps download --bbox=111.29,-6.88,111.75,-6.60 --type=place -f geojson -o hasil-uji/overture-rembang-sarang.geojson
+      - name: Summarize coverage
+        run: python tests/overture-coverage.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Overture-Rembang-Sarang
+          path: hasil-uji/
+          if-no-files-found: error
+          retention-days: 14
