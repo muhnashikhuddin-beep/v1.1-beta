@@ -1,0 +1,28 @@
+name: Prepare local QR reader
+on:
+  push:
+    branches: [uji-pindai-qr-lokasi]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Get pinned offline QR decoder
+        run: |
+          npm pack --ignore-scripts jsqr@1.4.0
+          tar -xzf jsqr-1.4.0.tgz
+          mkdir output
+          cp package/dist/jsQR.js package/LICENSE package/package.json output/
+          node -e "if(typeof require('./output/jsQR.js')!=='function')process.exit(1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QR-reader-jsQR-1.4.0
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
