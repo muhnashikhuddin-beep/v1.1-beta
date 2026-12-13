@@ -2,11 +2,12 @@ name: Build Kalender Falak APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, uji-rilis-v1.2-build98]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -65,6 +66,19 @@ jobs:
           test -x "$SDK_ROOT/build-tools/34.0.0/apksigner"
           test -x "$SDK_ROOT/build-tools/34.0.0/aapt"
           printf 'FALAK_SDK_ROOT=%s\n' "$SDK_ROOT" >> "$GITHUB_ENV"
+      - name: Download Overture district artifacts (verified source run)
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Database-Overture-*
+          run-id: 49105417148
+          github-token: ${{ github.token }}
+          path: overture-download
+      - name: Build and test separate indexed places database
+        run: |
+          python3 tests/build-places-db.py overture-download app/src/main/assets/places/overture-jawa-20261213.db
+          test -s app/src/main/assets/places/overture-jawa-20261213.db
+      - name: Check QR and native bridge wiring
+        run: node tests/agenda-release.cjs
       - name: Check Ephemeris and JavaScript
         run: node tests/ephemeris-kemenag.cjs
       - name: Test widget timing and agenda expiry
@@ -125,6 +139,7 @@ jobs:
           grep -F "package: name='com.kalender.falak' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" "$TEMP_DIR/badging.txt"
           if grep -q '^application-debuggable' "$TEMP_DIR/badging.txt"; then echo '::error::Release APK is debuggable'; exit 1; fi
           unzip -tq "$APK"
+          unzip -l "$APK" | grep -F "assets/places/overture-jawa-20261213.db"
           test -s "$APK"
           printf 'FALAK_APK_PATH=%s\nFALAK_VERSION_NAME=%s\n' "$APK" "$VERSION_NAME" >> "$GITHUB_ENV"
       - name: Upload signed release APK

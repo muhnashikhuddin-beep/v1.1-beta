@@ -10,7 +10,7 @@ android {
         applicationId "com.kalender.falak"
         minSdk 24
         targetSdk 34
-        versionCode 97
+        versionCode 98
         versionName "1.2"
     }
 

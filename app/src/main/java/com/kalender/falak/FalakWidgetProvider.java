@@ -104,12 +104,29 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         ensureBackgroundSchedules(context.getApplicationContext());
     }
 
+    private static int[] allWidgetIds(Context context, AppWidgetManager mgr) {
+        java.util.ArrayList<Integer> list = new java.util.ArrayList<>();
+        for (Class<?> type : new Class<?>[]{FalakWidgetProvider.class, FalakWidgetCenterProvider.class, FalakWidgetCompactProvider.class}) {
+            int[] ids = mgr.getAppWidgetIds(new ComponentName(context,type));
+            if (ids != null) for (int id : ids) list.add(id);
+        }
+        int[] out = new int[list.size()];
+        for (int i=0;i<out.length;i++) out[i]=list.get(i);
+        return out;
+    }
+    private static String widgetModeFor(AppWidgetManager mgr,int id) {
+        android.appwidget.AppWidgetProviderInfo info = mgr.getAppWidgetInfo(id);
+        String name = info == null || info.provider == null ? "" : info.provider.getClassName();
+        if (name.endsWith("FalakWidgetCenterProvider")) return "center";
+        if (name.endsWith("FalakWidgetCompactProvider")) return "compact";
+        return "full";
+    }
     public static boolean hasAnyActiveWidgets(Context context) {
         try {
             if (context == null) return false;
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             if (mgr == null) return false;
-            int[] ids1 = mgr.getAppWidgetIds(new ComponentName(context, FalakWidgetProvider.class));
+            int[] ids1 = allWidgetIds(context,mgr);
             return (ids1 != null && ids1.length > 0);
         } catch (Throwable ignored) {
             return false;
@@ -197,8 +214,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
             if (context == null) return;
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             if (mgr == null) return;
-            ComponentName cn = new ComponentName(context, FalakWidgetProvider.class);
-            int[] ids = mgr.getAppWidgetIds(cn);
+            int[] ids = allWidgetIds(context,mgr);
             if (ids != null && ids.length > 0) {
                 for (int id : ids) {
                     updateAppWidgetSafe(context, mgr, id, allowPartial);
@@ -411,7 +427,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         JSONArray daysArr = null;
         JSONObject rootJson = null;
         JSONObject styleObj = null;
-        String widgetMode = "full";
+        String widgetMode = widgetModeFor(mgr, appWidgetId);
 
         if (raw != null && !raw.isEmpty()) {
             try {
@@ -440,12 +456,6 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 agendaDateIso = rootJson.optString("nearestAgendaDateIso", "");
                 upcomingAgendasArr = rootJson.optJSONArray("upcomingAgendas");
                 daysArr = rootJson.optJSONArray("days");
-                String parsedMode = rootJson.optString("widgetMode", "full");
-                if ("center".equals(parsedMode) || "compact".equals(parsedMode)) {
-                    widgetMode = parsedMode;
-                } else {
-                    widgetMode = "full";
-                }
                 JSONObject stylesMap = rootJson.optJSONObject("widgetStyles");
                 if (stylesMap != null) {
                     styleObj = stylesMap.optJSONObject(widgetMode);

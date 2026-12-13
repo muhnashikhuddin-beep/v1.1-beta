@@ -246,7 +246,11 @@ public class GoogleCalendarSyncHelper {
             String startHHMM,
             String endHHMM,
             String location) {
-        return upsertEventToAndroidInternal(context, calendarId, existingEventId, title, dateIso, startHHMM, endHHMM, location, true);
+        return upsertEventToAndroid(context, calendarId, existingEventId, title, dateIso, startHHMM, endHHMM, location, null);
+    }
+    public static long upsertEventToAndroid(Context context, long calendarId, long existingEventId,
+            String title, String dateIso, String startHHMM, String endHHMM, String location, String note) {
+        return upsertEventToAndroidInternal(context, calendarId, existingEventId, title, dateIso, startHHMM, endHHMM, location, note, true);
     }
 
     private static long upsertEventToAndroidInternal(
@@ -258,6 +262,7 @@ public class GoogleCalendarSyncHelper {
             String startHHMM,
             String endHHMM,
             String location,
+            String note,
             boolean triggerSyncNow) {
         if (!hasCalendarPermission(context) || calendarId <= 0 || title == null || title.trim().isEmpty()) {
             return -1L;
@@ -274,10 +279,13 @@ public class GoogleCalendarSyncHelper {
             ContentResolver cr = context.getContentResolver();
 
             if (existingEventId > 0L) {
+                long owner = getCalendarIdOfEvent(cr, existingEventId);
+                if (owner > 0L && owner != calendarId) return -1L;
                 boolean recurring = isEventRecurring(cr, existingEventId);
                 ContentValues uv = new ContentValues();
                 uv.put(CalendarContract.Events.TITLE, title.trim());
                 uv.put(CalendarContract.Events.EVENT_LOCATION, location != null ? location.trim() : "");
+                if (note != null) uv.put(CalendarContract.Events.DESCRIPTION, note);
                 if (!recurring) {
                     uv.put(CalendarContract.Events.DTSTART, startMs);
                     uv.put(CalendarContract.Events.DTEND, endMs);
@@ -300,6 +308,7 @@ public class GoogleCalendarSyncHelper {
             cv.put(CalendarContract.Events.DTEND, endMs);
             cv.put(CalendarContract.Events.EVENT_TIMEZONE, tz.getID());
             cv.put(CalendarContract.Events.EVENT_LOCATION, location != null ? location.trim() : "");
+            if (note != null) cv.put(CalendarContract.Events.DESCRIPTION, note);
             cv.put(CalendarContract.Events.ALL_DAY, 0);
             cv.put(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_BUSY);
 
@@ -390,7 +399,8 @@ public class GoogleCalendarSyncHelper {
                     CalendarContract.Instances.TITLE,
                     CalendarContract.Instances.EVENT_LOCATION,
                     CalendarContract.Instances.ALL_DAY,
-                    CalendarContract.Instances.CALENDAR_ID
+                    CalendarContract.Instances.CALENDAR_ID,
+                    CalendarContract.Instances.DESCRIPTION
             };
             String selection = CalendarContract.Instances.CALENDAR_ID + " = ?";
             String[] selArgs = new String[]{String.valueOf(calendarId)};
@@ -452,6 +462,7 @@ public class GoogleCalendarSyncHelper {
                         ev.put("start", startStr);
                         ev.put("end", endStr);
                         ev.put("location", loc != null ? loc.trim() : "");
+                        ev.put("note", cursor.getString(7) == null ? "" : cursor.getString(7));
                         ev.put("allDay", allDay);
                         eventsArr.put(ev);
                         count++;
@@ -495,7 +506,7 @@ public class GoogleCalendarSyncHelper {
                 String loc = ag.optString("location", "");
                 long existingEvId = parseLongSafe(ag.optString("nativeEventId", "0"), 0L);
 
-                long newEvId = upsertEventToAndroidInternal(context, calendarId, existingEvId, title, date, start, end, loc, false);
+                long newEvId = upsertEventToAndroidInternal(context, calendarId, existingEvId, title, date, start, end, loc, ag.has("note") && !ag.isNull("note") ? ag.optString("note", "") : null, false);
                 if (newEvId > 0L) {
                     anyPushed = true;
                     JSONObject item = new JSONObject();

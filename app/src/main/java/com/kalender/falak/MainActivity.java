@@ -19,6 +19,7 @@ import android.provider.MediaStore;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -45,6 +46,8 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_TONE = 103;
     private static final int REQ_POST_NOTIF = 104;
     private static final int REQ_CALENDAR = 105;
+    private static final int REQ_CAMERA = 106;
+    private PermissionRequest pendingCameraRequest;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -97,9 +100,9 @@ public class MainActivity extends Activity {
                         try {
                             Intent i = new Intent(Intent.ACTION_VIEW, uri);
                             startActivity(i);
-                            return true;
                         } catch (Throwable ignored) {
                         }
+                        return true; // Never load a remote page into the privileged WebView.
                     }
                 }
                 return false;
@@ -114,6 +117,31 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (!isActivityAlive() || webView == null || !"file:///android_asset/index.html".equals(webView.getUrl())
+                            || request.getOrigin() == null || !"file".equals(request.getOrigin().getScheme())) {
+                        request.deny(); return;
+                    }
+                    String[] resources = request.getResources();
+                    if (resources == null || resources.length != 1 || !PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resources[0])) {
+                        request.deny(); return;
+                    }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        if (pendingCameraRequest != null) pendingCameraRequest.deny();
+                        pendingCameraRequest = request;
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+                    }
+                });
+            }
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingCameraRequest == request) pendingCameraRequest = null;
+            }
+
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 if (hasLocationPermission()) {
@@ -298,7 +326,18 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_LOCATION && pendingGeoCallback != null) {
+        if (requestCode == REQ_CAMERA) {
+            PermissionRequest request = pendingCameraRequest;
+            pendingCameraRequest = null;
+            if (request != null) {
+                try {
+                    if (isActivityAlive() && webView != null && "file:///android_asset/index.html".equals(webView.getUrl())
+                            && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    else request.deny();
+                } catch (RuntimeException ignored) {}
+            }
+        } else if (requestCode == REQ_LOCATION && pendingGeoCallback != null) {
             boolean granted = false;
             if (grantResults != null) {
                 for (int r : grantResults) {
@@ -412,6 +451,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (webView != null) webView.evaluateJavascript("if (window.calAgendaStopLiveQR) calAgendaStopLiveQR();", null);
         if (pickingExternalFile) return;
         final Context appCtx = getApplicationContext();
         FalakWidgetProvider.runInBackground(() -> {
@@ -423,6 +463,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pendingCameraRequest != null) { try { pendingCameraRequest.deny(); } catch (RuntimeException ignored) {} pendingCameraRequest = null; }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback instanceof OnBackInvokedCallback) {
                 getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backInvokedCallback);
@@ -466,6 +507,40 @@ public class MainActivity extends Activity {
             this.activityRef = act;
             this.context = act.getApplicationContext();
             this.webViewRef = wv;
+        }
+
+        @JavascriptInterface
+        public void openExternalUrl(String url) {
+            if (url == null || url.length() > 4096) return;
+            try {
+                Uri uri = Uri.parse(url);
+                if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                        || uri.getUserInfo() != null || uri.getPort() != -1) return;
+                activityRef.runOnUiThread(() -> {
+                    if (!activityRef.isActivityAlive()) return;
+                    try { activityRef.startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                    catch (RuntimeException ex) { android.widget.Toast.makeText(context, "Tidak dapat membuka alamat", android.widget.Toast.LENGTH_SHORT).show(); }
+                });
+            } catch (RuntimeException ignored) {}
+        }
+
+        private final java.util.concurrent.atomic.AtomicInteger latestPlaceRequest = new java.util.concurrent.atomic.AtomicInteger();
+        @JavascriptInterface
+        public void searchAgendaPlaces(final String query, final int serial) {
+            latestPlaceRequest.set(serial);
+            AgendaPlacesDatabase.EXECUTOR.execute(() -> {
+                if (serial != latestPlaceRequest.get()) return;
+                String result;
+                try { result = AgendaPlacesDatabase.search(context, query); }
+                catch (Exception e) { android.util.Log.w("AgendaPlaces", "Offline search unavailable", e); result = "[]"; }
+                final String json = result;
+                if (serial != latestPlaceRequest.get()) return;
+                activityRef.runOnUiThread(() -> {
+                    if (activityRef.isActivityAlive() && activityRef.webView != null)
+                        activityRef.webView.evaluateJavascript("if(window.__onNativeAgendaPlaces) window.__onNativeAgendaPlaces("+
+                                serial + "," + JSONObject.quote(json) + ");", null);
+                });
+            });
         }
 
         @JavascriptInterface
@@ -692,11 +767,19 @@ public class MainActivity extends Activity {
                 final String startHHMM,
                 final String endHHMM,
                 final String location) {
+            pushAgendaWithNoteToNativeCalendar(calendarIdStr, nativeEventIdStr, agendaId, title, dateIso, startHHMM, endHHMM, location, null);
+        }
+
+        @JavascriptInterface
+        public void pushAgendaWithNoteToNativeCalendar(
+                final String calendarIdStr, final String nativeEventIdStr, final String agendaId,
+                final String title, final String dateIso, final String startHHMM,
+                final String endHHMM, final String location, final String note) {
             final long calId = GoogleCalendarSyncHelper.parseLongSafe(calendarIdStr, 0L);
             final long evId = GoogleCalendarSyncHelper.parseLongSafe(nativeEventIdStr, 0L);
             FalakWidgetProvider.runInBackground(() -> {
                 final long newEvId = GoogleCalendarSyncHelper.upsertEventToAndroid(
-                        context, calId, evId, title, dateIso, startHHMM, endHHMM, location);
+                        context, calId, evId, title, dateIso, startHHMM, endHHMM, location, note);
                 final boolean ok = newEvId > 0L;
                 if (activityRef != null && activityRef.isActivityAlive() && webViewRef != null) {
                     activityRef.runOnUiThread(() -> {
