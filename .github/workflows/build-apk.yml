@@ -77,6 +77,8 @@ jobs:
         run: |
           python3 tests/build-places-db.py overture-download app/src/main/assets/places/overture-jawa-20261213.db
           test -s app/src/main/assets/places/overture-jawa-20261213.db
+      - name: Verify in-app version and update history
+        run: node tests/check-update-history.cjs
       - name: Check QR and native bridge wiring
         run: node tests/agenda-release.cjs
       - name: Check Ephemeris and JavaScript
