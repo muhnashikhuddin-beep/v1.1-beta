@@ -52,3 +52,41 @@ ctx.window.__onOvertureRegion(requests[1][3],JSON.stringify({ok:false,error:"Pak
 assert.equal(vm.runInContext('kfAdventure.busy',ctx),false);
 assert.equal(vm.runInContext('kfAdventure.message',ctx),"Paket daerah belum diterbitkan.");
 console.log('PASS Adventure settings route, bridge requests, catalog and error handling');
+
+/* Exercise the actual Adventure controls, not only the request function. */
+function advElement(){return {style:{},dataset:{},children:[],textContent:"",value:"",disabled:false,hidden:false,append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},click(){if(!this.disabled&&typeof this.onclick==="function")this.onclick()}}}
+const advNodes=Object.fromEntries(["kfAdventurePanel","kfAdventureProvince","kfAdventureCheck","kfAdventureDistrictWrap","kfAdventureDistrict","kfAdventureDetail","kfAdventureDownload","kfAdventureStatus","kfAdventureInstalled"].map(id=>[id,advElement()]));
+const uiCalls=[],uiNotices=[];
+const uiCtx=vm.createContext({window:{AndroidWidgetBridge:{manageOvertureRegion:(...args)=>uiCalls.push(args)}},document:{getElementById:id=>advNodes[id]||null,createElement:()=>advElement()},calShowToast:s=>uiNotices.push(s)});
+vm.runInContext(adv[0],uiCtx);
+uiCtx.host=advElement();
+vm.runInContext("kfAdventureSettings(host)",uiCtx);
+assert.equal(uiCalls[0][0],"status");
+uiCtx.window.__onOvertureRegion(uiCalls[0][3],JSON.stringify({ok:true,installed:[]}));
+advNodes.kfAdventureProvince.value="jawa-timur";advNodes.kfAdventureProvince.onchange();
+advNodes.kfAdventureCheck.click();
+assert.equal(uiCalls[1][0],"catalog");
+assert.equal(uiCalls[1][1],"jawa-timur");
+const tuban={id:"jawa-timur-tuban",district:"Tuban",label:"Tuban - Jawa Timur",version:"2026-11-18.0",count:5138,bytes:420000};
+const sumenep={id:"jawa-timur-sumenep",district:"Sumenep",label:"Sumenep - Jawa Timur",version:"2026-11-18.0",count:2485,bytes:200000};
+uiCtx.window.__onOvertureRegion(uiCalls[1][3],JSON.stringify({ok:true,installed:[],catalog:{province:"jawa-timur",packages:[sumenep,tuban]}}));
+assert.equal(advNodes.kfAdventureDistrictWrap.hidden,false);
+assert.equal(advNodes.kfAdventureDistrict.children.length,2);
+advNodes.kfAdventureDistrict.value=tuban.id;advNodes.kfAdventureDistrict.onchange();
+assert.equal(advNodes.kfAdventureDownload.disabled,false);
+advNodes.kfAdventureDownload.click();
+assert.deepEqual(uiCalls[2].slice(0,3),["install","jawa-timur",tuban.id]);
+assert.equal(advNodes.kfAdventureDownload.textContent,"Mengunduh…");
+assert.equal(advNodes.kfAdventureDownload.disabled,true);
+advNodes.kfAdventureDownload.click();assert.equal(uiCalls.length,3);
+uiCtx.window.__onOvertureRegion(uiCalls[2][3],JSON.stringify({ok:false,error:"Unduhan tidak lengkap.",installed:[]}));
+assert.equal(advNodes.kfAdventureStatus.textContent,"Unduhan tidak lengkap.");
+assert.equal(advNodes.kfAdventureDownload.disabled,false);
+advNodes.kfAdventureDownload.click();
+uiCtx.window.__onOvertureRegion(uiCalls[3][3],JSON.stringify({ok:true,installed:[tuban],package:tuban}));
+assert.equal(advNodes.kfAdventureDownload.textContent,"Sudah terbaru");
+assert.equal(advNodes.kfAdventureDownload.disabled,true);
+assert.match(advNodes.kfAdventureStatus.textContent,/Data berhasil dipasang/);
+assert.equal(advNodes.kfAdventureInstalled.children.length,1);
+assert(uiNotices.length>=3);
+console.log("PASS Adventure province/district selection, actual button click, loading, retry, installed status");

@@ -2,7 +2,7 @@ name: Build Kalender Falak APK
 
 on:
   push:
-    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator, uji-keamanan-build102]
+    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator, uji-keamanan-build102, uji-adventure-build103]
   workflow_dispatch:
 
 permissions:

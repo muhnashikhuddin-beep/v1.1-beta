@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kalender Falak v1.3</title>
 <meta name="application-version" content="1.3">
-<meta name="application-build" content="102">
+<meta name="application-build" content="103">
 <style>
   :root {
     --primary: #0b3b2c;
@@ -27849,6 +27849,15 @@ const IJTIMA_DETAIL_LABELS = {
 const KF_UPDATE_HISTORY = [
   {
     "version": "1.3",
+    "build": 103,
+    "date": "2026-12-15",
+    "changes": [
+      "Update Adventure: pemilihan kabupaten/kota lebih ringkas, tombol unduh tetap, status proses dan hasil terlihat langsung.",
+      "Pemeriksaan pembaruan APK tetap hanya metadata; pemasangan APK melalui browser."
+    ]
+  },
+  {
+    "version": "1.3",
     "build": 102,
     "date": "2026-12-15",
     "changes": [
@@ -27923,19 +27932,31 @@ function kfRenderAbout(extra){
 const KF_ADV_PROVINCES=[
  ["aceh","Aceh"],["sumatera-utara","Sumatera Utara"],["sumatera-barat","Sumatera Barat"],["riau","Riau"],["kepulauan-riau","Kepulauan Riau"],["jambi","Jambi"],["sumatera-selatan","Sumatera Selatan"],["bangka-belitung","Kep. Bangka Belitung"],["bengkulu","Bengkulu"],["lampung","Lampung"],["banten","Banten"],["dki-jakarta","DKI Jakarta"],["jawa-barat","Jawa Barat"],["jawa-tengah","Jawa Tengah"],["di-yogyakarta","DI Yogyakarta"],["jawa-timur","Jawa Timur"],["bali","Bali"],["nusa-tenggara-barat","Nusa Tenggara Barat"],["nusa-tenggara-timur","Nusa Tenggara Timur"],["kalimantan-barat","Kalimantan Barat"],["kalimantan-tengah","Kalimantan Tengah"],["kalimantan-selatan","Kalimantan Selatan"],["kalimantan-timur","Kalimantan Timur"],["kalimantan-utara","Kalimantan Utara"],["sulawesi-utara","Sulawesi Utara"],["gorontalo","Gorontalo"],["sulawesi-tengah","Sulawesi Tengah"],["sulawesi-barat","Sulawesi Barat"],["sulawesi-selatan","Sulawesi Selatan"],["sulawesi-tenggara","Sulawesi Tenggara"],["maluku","Maluku"],["maluku-utara","Maluku Utara"],["papua","Papua"],["papua-barat","Papua Barat"],["papua-selatan","Papua Selatan"],["papua-tengah","Papua Tengah"],["papua-pegunungan","Papua Pegunungan"],["papua-barat-daya","Papua Barat Daya"]
 ];
-const kfAdventure={province:"jawa-tengah",installed:[],packages:[],catalogLoaded:false,serial:0,busy:false,action:"",message:""};
+const kfAdventure={province:"jawa-tengah",district:"",installed:[],packages:[],catalogLoaded:false,serial:0,busy:false,action:"",message:"",activeId:"",failed:false};
 function kfAdventureNative(){return typeof window.AndroidWidgetBridge?.manageOvertureRegion==="function";}
 function kfAdventureSize(bytes){const n=Number(bytes);return Number.isFinite(n)&&n>0?(n/1048576).toLocaleString("id-ID",{maximumFractionDigits:1,minimumFractionDigits:1})+" MB":"—";}
 function kfAdventureCount(n){return Number.isFinite(Number(n))?Number(n).toLocaleString("id-ID")+" lokasi":"";}
+function kfAdventureNotice(message){try{if(typeof calShowToast==="function")calShowToast(message);}catch(e){}}
 function kfAdventureRequest(action,id=""){
- if(kfAdventure.busy||!kfAdventureNative())return;
- kfAdventure.busy=true;kfAdventure.action=action;
+ if(kfAdventure.busy){kfAdventureNotice("Masih memproses data Adventure.");return false;}
+ if(!kfAdventureNative()){kfAdventure.message="Unduhan paket tersedia melalui aplikasi Android.";kfAdventure.failed=true;kfAdventureRefresh();return false;}
+ if(action==="install"&&!kfAdventure.packages.some(p=>p.id===id)){kfAdventure.message="Pilih kabupaten atau kota terlebih dahulu.";kfAdventure.failed=true;kfAdventureRefresh();return false;}
+ kfAdventure.busy=true;kfAdventure.action=action;kfAdventure.activeId=id;kfAdventure.failed=false;
  if(action==="catalog"){kfAdventure.catalogLoaded=false;kfAdventure.packages=[];}
- kfAdventure.message=action==="install"?"Mengunduh dan memeriksa data. Jangan tutup aplikasi.":action==="catalog"?"Memeriksa paket daerah…":"Memeriksa data terpasang…";
+ kfAdventure.message=action==="install"?"Mengunduh dan memeriksa data…":action==="catalog"?"Memeriksa paket daerah…":"Memeriksa data terpasang…";
  const serial=++kfAdventure.serial;
- kfAdventureRefresh();
+ // Start the native operation before updating the presentation.
  try{window.AndroidWidgetBridge.manageOvertureRegion(action,kfAdventure.province,id,serial);}
- catch(e){kfAdventure.busy=false;kfAdventure.message="Tidak dapat memulai. Coba lagi.";kfAdventureRefresh();}
+ catch(e){kfAdventure.busy=false;kfAdventure.failed=true;kfAdventure.message="Tidak dapat memulai unduhan. Coba lagi.";}
+ kfAdventureRefresh();
+ if(action==="install")kfAdventureNotice(kfAdventure.message);
+ return !kfAdventure.failed;
+}
+function kfAdventureDownload(){
+ const p=kfAdventure.packages.find(x=>x.id===kfAdventure.district);
+ if(!p||kfAdventure.busy)return false;
+ if(kfAdventure.installed.some(x=>x.id===p.id&&x.version===p.version))return false;
+ return kfAdventureRequest("install",p.id);
 }
 window.__onOvertureRegion=function(serial,raw){
  if(serial!==kfAdventure.serial||!kfAdventure.busy)return;
@@ -27943,42 +27964,63 @@ window.__onOvertureRegion=function(serial,raw){
  try{
   const data=JSON.parse(raw);
   if(Array.isArray(data.installed))kfAdventure.installed=data.installed;
-  if(!data.ok){kfAdventure.message=String(data.error||"Data belum dapat diproses.");}
+  if(!data.ok){kfAdventure.failed=true;kfAdventure.message=String(data.error||"Data belum dapat diproses.");}
   else if(kfAdventure.action==="catalog"){
    const cat=data.catalog;
    if(cat?.province!==kfAdventure.province||!Array.isArray(cat.packages))throw new Error("Katalog tidak valid");
-   kfAdventure.packages=cat.packages.filter(p=>typeof p.id==="string"&&p.id.startsWith(kfAdventure.province+"-")&&typeof p.version==="string");
-   kfAdventure.catalogLoaded=true;kfAdventure.message=kfAdventure.packages.length?"Pilih kabupaten atau kota untuk mengunduh atau memperbarui.":"Belum ada paket untuk provinsi ini.";
-  }else if(kfAdventure.action==="install"){kfAdventure.message="Data berhasil dipasang. Pencarian alamat dapat digunakan offline.";}
-  else kfAdventure.message="Pilih daerah dan periksa paket yang tersedia.";
- }catch(e){kfAdventure.message="Status data tidak dapat dibaca. Coba lagi.";}
+   kfAdventure.packages=cat.packages.filter(p=>typeof p.id==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.id)&&p.id.length<=120&&p.id.startsWith(kfAdventure.province+"-")&&typeof p.version==="string");
+   if(!kfAdventure.packages.some(p=>p.id===kfAdventure.district))kfAdventure.district=kfAdventure.packages[0]?.id||"";
+   kfAdventure.catalogLoaded=true;kfAdventure.message=kfAdventure.packages.length?"Pilih kabupaten atau kota.":"Belum ada paket untuk provinsi ini.";
+  }else if(kfAdventure.action==="install"){
+   if(!kfAdventure.installed.some(p=>p.id===kfAdventure.activeId)){kfAdventure.failed=true;kfAdventure.message="Unduhan selesai tetapi paket belum terdaftar. Coba periksa kembali.";}
+   else kfAdventure.message="Data berhasil dipasang. Pencarian alamat dapat digunakan offline.";
+  }else kfAdventure.message=kfAdventure.catalogLoaded?"Pilih kabupaten atau kota.":"Pilih daerah dan periksa paket yang tersedia.";
+ }catch(e){kfAdventure.failed=true;kfAdventure.message="Status data tidak dapat dibaca. Coba lagi.";}
  kfAdventureRefresh();
+ if(kfAdventure.action==="install")kfAdventureNotice(kfAdventure.message);
 };
 function kfAdventureSettings(extra){
- extra.innerHTML='<div class="fpplus-form" id="kfAdventurePanel"><div style="padding:12px;border:1px solid var(--border);border-radius:10px"><strong>Data bawaan · Offline</strong><p style="margin:6px 0">Jawa Tengah dan Jawa Timur</p><small>523.294 lokasi · 13 Desember 2026. Tetap tersedia tanpa mengunduh ulang.</small></div><label for="kfAdventureProvince">Provinsi</label><select id="kfAdventureProvince"></select><button type="button" class="cal-btn-primary" id="kfAdventureCheck">Periksa paket daerah</button><p id="kfAdventureStatus" role="status" aria-live="polite"></p><div id="kfAdventurePackages" class="fpplus-form"></div><h3 style="margin:8px 0 0">Paket tambahan terpasang</h3><div id="kfAdventureInstalled" class="fpplus-form"></div><small>Internet hanya diperlukan saat memeriksa dan mengunduh paket. Data yang telah terpasang tetap tersedia offline. Sumber: Overture Maps Places.</small></div>';
+ extra.innerHTML='<div class="fpplus-form" id="kfAdventurePanel"><div style="padding:12px;border:1px solid var(--border);border-radius:10px"><strong>Data bawaan · Offline</strong><p style="margin:6px 0">Jawa Tengah dan Jawa Timur</p><small>523.294 lokasi · 13 Desember 2026</small></div><label for="kfAdventureProvince">Provinsi</label><select id="kfAdventureProvince"></select><button type="button" class="cal-btn-primary" id="kfAdventureCheck">Periksa paket daerah</button><div class="fpplus-form" id="kfAdventureDistrictWrap" hidden><label for="kfAdventureDistrict">Kabupaten / kota</label><select id="kfAdventureDistrict"></select><p id="kfAdventureDetail"></p><button type="button" class="cal-btn-primary" id="kfAdventureDownload" style="min-height:48px;touch-action:manipulation;pointer-events:auto;">Unduh</button></div><p id="kfAdventureStatus" role="status" aria-live="polite" style="font-weight:600;overflow-wrap:anywhere"></p><h3 style="margin:8px 0 0">Paket tambahan terpasang</h3><div id="kfAdventureInstalled" class="fpplus-form"></div><small>Data terpasang tetap tersedia offline. Sumber: Overture Maps Places.</small></div>';
  const sel=document.getElementById("kfAdventureProvince");
  for(const [id,label] of KF_ADV_PROVINCES){const o=document.createElement("option");o.value=id;o.textContent=label;sel.append(o);}
  sel.value=kfAdventure.province;
- sel.onchange=()=>{if(kfAdventure.busy)return;kfAdventure.province=sel.value;kfAdventure.packages=[];kfAdventure.catalogLoaded=false;kfAdventure.message="Periksa paket daerah untuk melihat kabupaten dan kota.";kfAdventureRefresh();};
+ sel.onchange=()=>{if(kfAdventure.busy)return;kfAdventure.province=sel.value;kfAdventure.district="";kfAdventure.packages=[];kfAdventure.catalogLoaded=false;kfAdventure.failed=false;kfAdventure.message="Periksa paket daerah untuk melihat kabupaten dan kota.";kfAdventureRefresh();};
  document.getElementById("kfAdventureCheck").onclick=()=>kfAdventureRequest("catalog");
+ const district=document.getElementById("kfAdventureDistrict");
+ district.onchange=()=>{if(kfAdventure.busy)return;kfAdventure.district=district.value;kfAdventure.failed=false;kfAdventure.message="";kfAdventureRefresh();};
+ document.getElementById("kfAdventureDownload").onclick=()=>kfAdventureDownload();
  kfAdventureRefresh();
- if(!kfAdventure.busy&&kfAdventureNative()&&!kfAdventure.catalogLoaded)kfAdventureRequest("status");
+ if(!kfAdventure.busy&&!kfAdventure.catalogLoaded&&kfAdventureNative())kfAdventureRequest("status");
 }
 function kfAdventureRefresh(){
  const panel=document.getElementById("kfAdventurePanel");if(!panel)return;
  const native=kfAdventureNative();
- const sel=document.getElementById("kfAdventureProvince"),btn=document.getElementById("kfAdventureCheck"),status=document.getElementById("kfAdventureStatus"),packages=document.getElementById("kfAdventurePackages"),installed=document.getElementById("kfAdventureInstalled");
+ const sel=document.getElementById("kfAdventureProvince"),btn=document.getElementById("kfAdventureCheck"),status=document.getElementById("kfAdventureStatus"),wrap=document.getElementById("kfAdventureDistrictWrap"),district=document.getElementById("kfAdventureDistrict"),detail=document.getElementById("kfAdventureDetail"),download=document.getElementById("kfAdventureDownload"),installed=document.getElementById("kfAdventureInstalled");
  sel.disabled=kfAdventure.busy||!native;btn.disabled=kfAdventure.busy||!native;
+ btn.textContent=kfAdventure.busy&&kfAdventure.action==="catalog"?"Memeriksa…":"Periksa paket daerah";
  status.textContent=native?kfAdventure.message:"Unduhan paket tersedia melalui aplikasi Android, bukan versi HTML.";
- packages.replaceChildren();installed.replaceChildren();
- const card=(host,title,detail)=>{const row=document.createElement("div");row.className="fpplus-backup-row";const label=document.createElement("strong");label.textContent=title;const p=document.createElement("p");p.textContent=detail;row.append(label,p);host.append(row);return row;};
- for(const p of kfAdventure.packages){
-  const old=kfAdventure.installed.find(x=>x.id===p.id),current=old&&old.version===p.version;
-  const row=card(packages,String(p.label||p.id),[kfAdventureCount(p.count),kfAdventureSize(p.bytes),"Versi "+p.version,old?"Terpasang: "+old.version:""].filter(Boolean).join(" · "));
-  const b=document.createElement("button");b.type="button";b.className="cal-btn-secondary";b.textContent=current?"Sudah terbaru":old?"Perbarui":"Unduh";b.disabled=!!current||kfAdventure.busy||!native;
-  b.onclick=()=>kfAdventureRequest("install",p.id);row.append(b);
+ status.style.color=kfAdventure.failed?"#b91c1c":"";
+ const show=kfAdventure.catalogLoaded&&kfAdventure.packages.length>0;
+ wrap.hidden=!show;wrap.style.display=show?"grid":"none";
+ const signature=JSON.stringify(kfAdventure.packages.map(p=>[p.id,p.label,p.version]));
+ if(district.dataset.signature!==signature){
+  district.replaceChildren();
+  for(const p of kfAdventure.packages){const o=document.createElement("option");o.value=p.id;o.textContent=String(p.district||p.label||p.id);district.append(o);}
+  district.dataset.signature=signature;
  }
- for(const p of kfAdventure.installed){card(installed,String(p.label||p.id),[String(p.provinceLabel||p.province||""),kfAdventureCount(p.count),kfAdventureSize(p.bytes),"Versi "+String(p.version||"—")].filter(Boolean).join(" · "));}
+ district.value=kfAdventure.district;district.disabled=kfAdventure.busy||!native||!show;
+ const p=kfAdventure.packages.find(x=>x.id===kfAdventure.district);
+ const old=p&&kfAdventure.installed.find(x=>x.id===p.id),current=!!(old&&old.version===p.version);
+ detail.textContent=p?[kfAdventureCount(p.count),kfAdventureSize(p.bytes),"Versi "+p.version,old?"Terpasang: "+old.version:""].filter(Boolean).join(" · "):"";
+ download.disabled=!native||kfAdventure.busy||!p||current;
+ download.textContent=kfAdventure.busy&&kfAdventure.action==="install"?"Mengunduh…":current?"Sudah terbaru":old?"Perbarui":"Unduh";
+ installed.replaceChildren();
+ for(const p of kfAdventure.installed){
+  const row=document.createElement("div");row.className="fpplus-backup-row";
+  const label=document.createElement("strong");label.textContent=String(p.label||p.id);
+  const text=document.createElement("p");text.textContent=[String(p.provinceLabel||p.province||""),kfAdventureCount(p.count),kfAdventureSize(p.bytes),"Versi "+String(p.version||"—")].filter(Boolean).join(" · ");
+  row.append(label,text);installed.append(row);
+ }
  if(!kfAdventure.installed.length){const p=document.createElement("p");p.textContent="Belum ada paket tambahan. Data bawaan tetap tersedia.";installed.append(p);}
 }
 // End Adventure settings.
