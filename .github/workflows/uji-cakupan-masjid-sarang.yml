@@ -1,0 +1,29 @@
+name: Uji cakupan masjid desa Sarang
+on:
+  push:
+    branches: [uji-cakupan-masjid-sarang]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uji-cakupan-masjid-sarang
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install official data tools
+        run: python -m pip install 'overturemaps==1.0.2' 'shapely>=2,<3'
+      - name: Compare published pack and expanded licensed source
+        run: python tests/audit-masjid-sarang.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Laporan-cakupan-masjid-Sarang
+          path: hasil-uji/
+          if-no-files-found: error
+          retention-days: 14
