@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kalender Falak v1.2</title>
-<meta name="application-version" content="1.2">
-<meta name="application-build" content="101">
+<title>Kalender Falak v1.3</title>
+<meta name="application-version" content="1.3">
+<meta name="application-build" content="102">
 <style>
   :root {
     --primary: #0b3b2c;
@@ -9208,7 +9208,7 @@ window.fplusApplyTheme=function(){document.documentElement.dataset.fplusPrayerCo
 #tab-kalender .cal-cell:focus-visible,.fu-ag-row:focus-visible,.fu-agenda-search>summary:focus-visible{outline:2px solid var(--primary-soft);outline-offset:-2px}
 </style>
 <style id="falak-modern-green-v12">
-/* Kalender Falak v1.2 - UI preview. Presentation only; original panels and logic retained. */
+/* Kalender Falak v1.3 - UI preview. Presentation only; original panels and logic retained. */
 :root:not([data-fplus-theme="dark"]) {
   --bg:#f3f6f4;
   --surface:#f5f8f6;
@@ -9891,7 +9891,7 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
   <div class="header-left-wrap">
     <div class="header-title-wrap">
       <h1 id="headerMainTitle">Kalender Falak</h1>
-      <span class="fm-version">v1.2</span>
+      <span class="fm-version">v1.3</span>
     </div>
   </div>
   <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -12437,7 +12437,7 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
       </summary>
       <div class="set-cat-body">
         <div class="form-stack">
-          <div style="font-size:12.5px; color:var(--muted);">Kalender Falak v1.2</div>
+          <div style="font-size:12.5px; color:var(--muted);">Kalender Falak v1.3</div>
           <div style="font-size:12.5px; color:var(--muted);" id="lastStateText">Memuat data...</div>
           <button type="button" class="btn-reset" onclick="weResetStyle()" style="width:100%; padding:10px;">Reset Tampilan Widget ke Hijau Kalem</button>
           <button type="button" class="btn-reset" onclick="resetLastState()" style="width:100%; padding:10px; border-color:var(--red-border); color:var(--red); background:var(--red-bg);">Reset Semua Pengaturan ke Default Kitab</button>
@@ -12452,7 +12452,7 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
   <!-- ==================== TAB 5: PEDOMAN ==================== -->
   <div id="tab-info" class="tab-pane">
     <div class="card">
-      <div class="card-head"><span>PANDUAN PENGGUNA</span><span>Kalender Falak v1.2</span></div>
+      <div class="card-head"><span>PANDUAN PENGGUNA</span><span>Kalender Falak v1.3</span></div>
       <div class="card-body">
         <div class="guide-item">
           <h3>1. Mulai menggunakan aplikasi</h3>
@@ -12498,7 +12498,7 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
         <div class="guide-item">
           <h3>9. Tema, pencarian pengaturan dan pembaruan</h3>
           <p>Gunakan kolom Cari pengaturan pada halaman utama Pengaturan untuk menuju submenu langsung. Pilih tema Terang, Gelap, atau Ikuti sistem di Tampilan Aplikasi → Tema aplikasi. Tema widget tetap diatur secara terpisah. Pilihan Kartu sholat ringkas menyembunyikan catatan kecil yang berulang; ketuk kartu untuk tafshilul hisab atau matikan pilihan ini untuk menampilkan keterangan kembali.</p>
-          <p>Buka Pengaturan → Aplikasi → Pembaruan aplikasi. Tekan Periksa pembaruan atau aktifkan pemeriksaan otomatis harian. Jika build baru tersedia, pilih Unduh &amp; pasang. Android meminta konfirmasi pemasangan.</p>
+          <p>Buka Pengaturan → Aplikasi → Pembaruan aplikasi. Tekan Periksa pembaruan atau aktifkan pemeriksaan otomatis harian. Jika build baru tersedia, pilih Lihat pembaruan. Unduh dan pasang APK secara manual melalui browser.</p>
         </div>
       </div>
     </div>
@@ -27847,6 +27847,15 @@ const IJTIMA_DETAIL_LABELS = {
 // Pengaturan bertingkat: menu utama, daftar submenu, satu formulir aktif.
 // Keep the newest entry synchronized with app/build.gradle; CI validates this list.
 const KF_UPDATE_HISTORY = [
+  {
+    "version": "1.3",
+    "build": 102,
+    "date": "2026-12-15",
+    "changes": [
+      "Pembaruan APK manual melalui browser; hapus pengunduhan dan pemasangan APK internal.",
+      "Pemeriksaan pembaruan otomatis dan semua fitur build 100 dan 101 lainnya tetap tersedia."
+    ]
+  },
   {
     "version": "1.2",
     "build": 101,
@@ -43864,7 +43873,7 @@ function fuResetAgendaResults(){document.getElementById('fuAgendaResults').datas
 function fuMoreAgenda(){const host=document.getElementById('fuAgendaResults');host.dataset.limit=String(Number(host.dataset.limit||30)+30);fuRenderAgendaResults();}
 function fuRenderAgendaResults(){const host=document.getElementById('fuAgendaResults'),scope=document.getElementById('fuAgendaScope'),query=document.getElementById('fuAgendaQuery');if(!host||!scope||!query)return;const limit=Number(host.dataset.limit||30),upcoming=scope.value==='upcoming',list=fuAgendaList(upcoming,query.value);host.replaceChildren(...list.slice(0,limit).map(a=>fuAgendaRow(a,true)));document.getElementById('fuAgendaTotal').textContent=String(list.length);document.getElementById('fuAgendaCount').textContent=list.length?`Menampilkan ${Math.min(limit,list.length)} dari ${list.length} agenda`:query.value.trim()?'Tidak ada agenda yang cocok.':upcoming?'Belum ada agenda mendatang.':'Belum ada agenda.';document.getElementById('fuAgendaMore').hidden=list.length<=limit;}
 function fuText(root,sel){return (root?.querySelector(sel)?.textContent||'').replace(/\s+/g,' ').trim();}
-function fuBuildShare(tab){let lines=['Kalender Falak v1.2'];
+function fuBuildShare(tab){let lines=['Kalender Falak v1.3'];
  if(tab==='sholat'){const eff=getSholatEffectiveParams(),iso=document.getElementById('inSholatDate').value||fpSholatTodayISO(),root=document.getElementById('sholatResultContainer'),tiles=[...root.querySelectorAll('.sholat-tile')];if(!tiles.length)throw new Error('Jadwal sholat belum tersedia.');lines.push('Waktu Sholat · '+fuCivilLabel(iso),'Markaz: '+eff.loc.markazName+' · '+(eff.isWis?'WIS':eff.zonaStr)+' · '+(eff.useIht?'Ihtiyat':'Hakiki'),...tiles.map(x=>fuText(x,'.st-name')+': '+fuText(x,'.st-time')));}
  else if(tab==='natijah'){const root=document.getElementById('natijahContainer'),b=root.querySelector('.ij-awal-banner');if(!b)throw new Error('Hasil ijtima belum tersedia.');const eff=getIjtimaEffectiveParams();lines.push("Ijtima’",'Markaz: '+eff.loc.markazName,fuText(b,'.ij-awal-sub > span'),fuText(b,'.ij-awal-kicker')+': '+fuText(b,'.ij-awal-date'),fuText(b,'.status-pill'),'Ijtima’: '+fuText(b,'.ij-top-ij-time')+' · '+fuText(b,'.ij-top-ij-sub'));const cards=[...root.querySelectorAll('.rukyat-card')];for(const c of cards){lines.push('',fuText(c,'.rukyat-head-title')+' · '+fuText(c,'.rukyat-date-banner .dt'));for(const t of c.querySelectorAll('.r-tile'))lines.push(fuText(t,'.r-tile-k')+': '+fuText(t,'.r-tile-v'));for(const row of c.querySelectorAll('.r-row')){const k=fuText(row,'.r-k');if(/elongasi/i.test(k))lines.push(k+': '+fuText(row,'.r-val-main'));}}lines.push('Prediksi hisab, bukan hasil rukyat atau ketetapan resmi (kecuali ditandai Isbat).');}
  else if(tab==='gerhana'){const eff=getGerhanaEffectiveParams(),root=document.getElementById('gerhanaListView');const method=gerhanaState.method==='qathi'?"Qath’i Al Anwar":gerhanaState.method==='taqribi'?"Taqribi Al Anwar":'Ephemeris';lines.push('Gerhana · '+(gerhanaState.yearView?'Tahun':BULAN_NAMA_LIST[gerhanaState.monthH])+' '+gerhanaState.yearH+' H','Metode: '+method,'Markaz: '+eff.loc.markazName);for(const id of ['gerhanaSolarBody','gerhanaLunarBody']){const body=document.getElementById(id);if(body.closest('.gerhana-col-sec')?.style.display==='none')continue;const cards=body.querySelectorAll('.gerh-item-card');if(!cards.length){lines.push((body.innerText||'').trim());continue;}for(const c of cards){lines.push('',fuText(c,'.gerh-item-title'),fuText(c,'.gerh-item-date'),fuText(c,'.gerh-prayer-status'));for(const t of c.querySelectorAll('.gerh-mini-box'))lines.push(fuText(t,'.gerh-mini-k')+': '+fuText(t,'.gerh-mini-v'));}}lines.push('Prediksi hisab; keterlihatan setempat mengikuti keterangan pada hasil.');}
@@ -43916,23 +43925,19 @@ function fplusManualBackup(){fplusCreateBackup('Manual',true);fplusRefreshBackup
 function fplusDeleteBackups(){if(!confirm('Hapus seluruh salinan cadangan otomatis lokal? Agenda dan pengaturan aktif tidak dihapus.'))return;try{localStorage.removeItem(FPLUS_BACKUP_KEY);fplusBackupMessage='Salinan lokal dihapus.';}catch(e){fplusBackupMessage='Gagal menghapus salinan lokal.';}fplusRefreshBackups();}
 function fplusBuildFromTag(s){const m=String(s||'').match(/^build-([1-9]\d{0,9})$/);const n=m?Number(m[1]):0;return Number.isSafeInteger(n)&&n>=100&&n<=2100000000?n:0;}
 function fplusCurrentBuild(){return Number(document.querySelector('meta[name="application-build"]')?.content)||0;}
-function fplusNativeUpdater(){return typeof window.AndroidWidgetBridge?.checkAppUpdate==='function'&&typeof window.AndroidWidgetBridge?.installAppUpdate==='function';}
-let fplusNativeAvailable=false,fplusNativeState='',fplusNativeTarget=0,fplusManualCheck=false;
 function fplusCheckStamp(){try{return Number(localStorage.getItem(FPLUS_CHECK_KEY)||0)||0;}catch(e){return 0;}}
 function fplusStamp(){try{localStorage.setItem(FPLUS_CHECK_KEY,String(Date.now()));}catch(e){}}
 function fplusSetAutoUpdate(value){fplusPrefs.autoUpdate=!!value;fplusSavePrefs();if(value)fplusCheckUpdate(true);}
-function fplusUpdateUI(){const status=document.getElementById('fpplusUpdateStatus'),link=document.getElementById('fpplusUpdateLink'),button=document.getElementById('fpplusUpdateButton'),install=document.getElementById('fpplusInstallUpdate');if(status)status.textContent=fplusUpdateMessage||(fplusCheckStamp()?'Pemeriksaan terakhir: '+fplusBackupDate(fplusCheckStamp())+'.':'');if(link){link.hidden=fplusNativeUpdater()||!fplusUpdateURL;link.href=fplusUpdateURL||FPLUS_RELEASES;}if(button)button.disabled=fplusUpdateBusy;if(install){install.hidden=!fplusNativeUpdater()||!fplusNativeAvailable;install.disabled=fplusUpdateBusy;install.textContent=['ready','permission'].includes(fplusNativeState)?'Pasang pembaruan':'Unduh & pasang build '+fplusNativeTarget;}}
-window.__onNativeAppUpdate=function(raw){try{const s=JSON.parse(raw);fplusNativeState=s.state;fplusNativeAvailable=!!s.available;fplusNativeTarget=Number(s.build)||0;fplusUpdateMessage=String(s.message||'');fplusUpdateBusy=['checking','downloading'].includes(s.state);if(s.state==='available'&&!fplusManualCheck)calShowToast('Pembaruan Kalender Falak build '+fplusNativeTarget+' tersedia. Buka Pengaturan → Aplikasi.');fplusUpdateUI();}catch(e){fplusUpdateBusy=false;fplusUpdateMessage='Status pembaruan tidak dapat dibaca.';fplusUpdateUI();}};
-function fplusInstallUpdate(){if(fplusUpdateBusy||!fplusNativeAvailable)return;try{fplusProtectData('Sebelum pembaruan aplikasi');fplusUpdateBusy=true;fplusUpdateMessage='Menyiapkan pembaruan…';fplusUpdateUI();window.AndroidWidgetBridge.installAppUpdate();}catch(e){fplusUpdateBusy=false;fplusUpdateMessage='Pemasangan gagal dimulai. Coba lagi.';fplusUpdateUI();}}
-async function fplusCheckUpdate(manual=true){if(fplusUpdateBusy||(!manual&&(!fplusPrefs.autoUpdate||Date.now()-fplusCheckStamp()<FPLUS_DAY)))return;fplusUpdateBusy=true;fplusUpdateURL='';fplusUpdateMessage='Memeriksa…';fplusManualCheck=manual;fplusUpdateUI();fplusStamp();
- if(fplusNativeUpdater()){try{window.AndroidWidgetBridge.checkAppUpdate();}catch(e){fplusUpdateBusy=false;fplusUpdateMessage='Gagal memeriksa pembaruan. Coba lagi.';fplusUpdateUI();}return;}
+function fplusUpdateUI(){const status=document.getElementById('fpplusUpdateStatus'),link=document.getElementById('fpplusUpdateLink'),button=document.getElementById('fpplusUpdateButton');if(status)status.textContent=fplusUpdateMessage||(fplusCheckStamp()?'Pemeriksaan terakhir: '+fplusBackupDate(fplusCheckStamp())+'.':'');if(link){link.hidden=!fplusUpdateURL;link.href=fplusUpdateURL||FPLUS_RELEASES;}if(button)button.disabled=fplusUpdateBusy;}
+function fplusOpenUpdate(event){if(!fplusUpdateURL)return false;try{fplusProtectData('Sebelum pembaruan aplikasi');}catch(e){}if(typeof window.AndroidWidgetBridge?.openExternalUrl==='function'){event.preventDefault();window.AndroidWidgetBridge.openExternalUrl(fplusUpdateURL);return false;}return true;}
+async function fplusCheckUpdate(manual=true){if(fplusUpdateBusy||(!manual&&(!fplusPrefs.autoUpdate||Date.now()-fplusCheckStamp()<FPLUS_DAY)))return;fplusUpdateBusy=true;fplusUpdateURL='';fplusUpdateMessage='Memeriksa…';fplusUpdateUI();fplusStamp();
  let timer;try{const controller=new AbortController();timer=setTimeout(()=>controller.abort(),10000);const res=await fetch(FPLUS_API,{headers:{Accept:'application/vnd.github+json'},credentials:'omit',cache:'no-store',signal:controller.signal});
- if(res.status===404){fplusUpdateMessage='Belum ada rilis pembaruan resmi.';}else if(!res.ok){throw new Error('HTTP '+res.status);}else{const rel=await res.json();const build=fplusBuildFromTag(rel.tag_name);const apk=Array.isArray(rel.assets)&&rel.assets.some(a=>a.name==='Kalender-Falak-build-'+build+'.apk'&&a.state==='uploaded'&&Number(a.size)>0);if(rel.draft||rel.prerelease||!build){fplusUpdateMessage='Belum ada rilis pembaruan resmi.';}else if(build>fplusCurrentBuild()&&apk){fplusUpdateMessage='Build '+build+' tersedia.';fplusUpdateURL=FPLUS_RELEASES;}else if(build>fplusCurrentBuild()){fplusUpdateMessage='APK belum tersedia.';}else{fplusUpdateMessage='Tidak ada pembaruan baru.';}}
+ if(res.status===404){fplusUpdateMessage='Belum ada rilis pembaruan resmi.';}else if(!res.ok){throw new Error('HTTP '+res.status);}else{const rel=await res.json();const build=fplusBuildFromTag(rel.tag_name);const apk=Array.isArray(rel.assets)&&rel.assets.some(a=>a.name==='Kalender-Falak-build-'+build+'.apk'&&a.state==='uploaded'&&Number(a.size)>0);if(rel.draft||rel.prerelease||!build){fplusUpdateMessage='Belum ada rilis pembaruan resmi.';}else if(build>fplusCurrentBuild()&&apk){fplusUpdateMessage='Build '+build+' tersedia.';fplusUpdateURL=FPLUS_RELEASES+'/tag/build-'+build;if(!manual)calShowToast('Pembaruan Kalender Falak build '+build+' tersedia. Buka Pengaturan → Aplikasi.');}else if(build>fplusCurrentBuild()){fplusUpdateMessage='APK belum tersedia.';}else{fplusUpdateMessage='Tidak ada pembaruan baru.';}}
  }catch(e){fplusUpdateMessage='Gagal memeriksa pembaruan. Coba lagi.';}finally{clearTimeout(timer);fplusUpdateBusy=false;fplusUpdateUI();}}
 function fplusRenderExtra(extra,kind){if(kind==='theme'){extra.innerHTML=`<div class="fpplus-form"><label for="fpplusTheme">Tema aplikasi</label><select id="fpplusTheme" onchange="fplusSetTheme(this.value)"><option value="light">Terang</option><option value="dark">Gelap</option><option value="system">Ikuti sistem</option></select><p>Tema hanya mengubah tampilan aplikasi, bukan widget di layar utama atau data hisab.</p><label class="fpplus-toggle"><input type="checkbox" id="fpplusCompactPrayer" onchange="fplusSetCompactPrayer(this.checked)"><span>Kartu sholat ringkas<small>Sembunyikan keterangan berulang. Ketuk kartu waktu untuk melihat perhitungan.</small></span></label></div>`;document.getElementById('fpplusTheme').value=fplusPrefs.theme;document.getElementById('fpplusCompactPrayer').checked=fplusPrefs.compactPrayer;}
  else if(kind==='autobackup'){extra.innerHTML=`<div class="fpplus-form"><label class="fpplus-toggle"><input type="checkbox" id="fpplusAutoBackup" onchange="fplusSetBackup(this.checked)"><span>Cadangan otomatis lokal<small>Saat aplikasi terbuka, maksimal dua salinan; setiap 24 jam jika data berubah.</small></span></label><p>Salinan lokal bukan cadangan terpisah. Unduh JSON sebelum menghapus data aplikasi, instalasi ulang atau pindah HP.</p><button type="button" class="cal-btn-primary" onclick="fplusManualBackup()">Buat cadangan sekarang</button><div id="fpplusBackupList" class="fpplus-form"></div><p id="fpplusBackupMessage" role="status" aria-live="polite"></p><button type="button" class="cal-btn-secondary" onclick="fplusDeleteBackups()">Hapus salinan lokal</button></div>`;document.getElementById('fpplusAutoBackup').checked=fplusPrefs.autoBackup;fplusRefreshBackups();}
- else if(kind==='updates'){extra.innerHTML=`<div class="fpplus-form"><p>Versi aplikasi: <b>v${calEscapeHtml(document.querySelector('meta[name="application-version"]').content)} · Build ${fplusCurrentBuild()}</b></p><label class="fpplus-toggle"><input type="checkbox" id="fpplusAutoUpdate" onchange="fplusSetAutoUpdate(this.checked)"><span>Periksa pembaruan otomatis</span></label><button type="button" class="cal-btn-primary" id="fpplusUpdateButton" onclick="fplusCheckUpdate(true)">Periksa pembaruan</button><p id="fpplusUpdateStatus" role="status" aria-live="polite"></p><button type="button" class="cal-btn-primary" id="fpplusInstallUpdate" onclick="fplusInstallUpdate()" hidden>Unduh &amp; pasang</button><a class="cal-btn-secondary" id="fpplusUpdateLink" target="_blank" rel="noopener noreferrer" href="${FPLUS_RELEASES}" hidden>Lihat pembaruan</a></div>`;document.getElementById('fpplusAutoUpdate').checked=fplusPrefs.autoUpdate;fplusUpdateUI();}}
-function fplusStart(){try{if(fplusNativeUpdater()&&!localStorage.getItem('kalender_falak_auto_update_100')){fplusPrefs.autoUpdate=true;fplusSavePrefs();localStorage.setItem('kalender_falak_auto_update_100','1');}}catch(e){}try{const query=matchMedia('(prefers-color-scheme: dark)');const handler=()=>{if(fplusPrefs.theme==='system')fplusApplyTheme();};if(query.addEventListener)query.addEventListener('change',handler);else if(query.addListener)query.addListener(handler);}catch(e){}setTimeout(()=>{fplusCreateBackup();fplusCheckUpdate(false);},1200);setInterval(()=>{if(!document.hidden){fplusCreateBackup();fplusCheckUpdate(false);}},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){fplusCreateBackup();fplusCheckUpdate(false);}});}
+ else if(kind==='updates'){extra.innerHTML=`<div class="fpplus-form"><p>Versi aplikasi: <b>v${calEscapeHtml(document.querySelector('meta[name="application-version"]').content)} · Build ${fplusCurrentBuild()}</b></p><label class="fpplus-toggle"><input type="checkbox" id="fpplusAutoUpdate" onchange="fplusSetAutoUpdate(this.checked)"><span>Periksa pembaruan otomatis</span></label><button type="button" class="cal-btn-primary" id="fpplusUpdateButton" onclick="fplusCheckUpdate(true)">Periksa pembaruan</button><p id="fpplusUpdateStatus" role="status" aria-live="polite"></p><a class="cal-btn-secondary" id="fpplusUpdateLink" target="_blank" rel="noopener noreferrer" href="${FPLUS_RELEASES}" onclick="return fplusOpenUpdate(event)" hidden>Lihat pembaruan</a><small>Unduh dan pasang APK melalui browser.</small></div>`;document.getElementById('fpplusAutoUpdate').checked=fplusPrefs.autoUpdate;fplusUpdateUI();}}
+function fplusStart(){try{if(!localStorage.getItem('kalender_falak_auto_update_100')){fplusPrefs.autoUpdate=true;fplusSavePrefs();localStorage.setItem('kalender_falak_auto_update_100','1');}}catch(e){}try{const query=matchMedia('(prefers-color-scheme: dark)');const handler=()=>{if(fplusPrefs.theme==='system')fplusApplyTheme();};if(query.addEventListener)query.addEventListener('change',handler);else if(query.addListener)query.addListener(handler);}catch(e){}setTimeout(()=>{fplusCreateBackup();fplusCheckUpdate(false);},1200);setInterval(()=>{if(!document.hidden){fplusCreateBackup();fplusCheckUpdate(false);}},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){fplusCreateBackup();fplusCheckUpdate(false);}});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fplusStart,{once:true});else fplusStart();
 
 </script>

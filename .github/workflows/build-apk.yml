@@ -2,7 +2,7 @@ name: Build Kalender Falak APK
 
 on:
   push:
-    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator]
+    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator, uji-keamanan-build102]
   workflow_dispatch:
 
 permissions:
@@ -81,7 +81,7 @@ jobs:
         run: |
           python3 tests/build-places-db.py overture-download app/src/main/assets/places/overture-jawa-20261213.db
           test -s app/src/main/assets/places/overture-jawa-20261213.db
-      - name: Test app update metadata and installer wiring
+      - name: Test read-only app update checker and Adventure
         run: node tests/check-app-update.cjs
       - name: Verify in-app version and update history
         run: node tests/check-update-history.cjs
@@ -146,6 +146,12 @@ jobs:
           "$TOOLS/aapt" dump badging "$APK" > "$TEMP_DIR/badging.txt"
           grep -F "package: name='com.kalender.falak' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" "$TEMP_DIR/badging.txt"
           if grep -q '^application-debuggable' "$TEMP_DIR/badging.txt"; then echo '::error::Release APK is debuggable'; exit 1; fi
+          if [[ "$VERSION_CODE" -ge 102 ]]; then
+            "$TOOLS/aapt" dump permissions "$APK" > "$TEMP_DIR/permissions.txt"
+            if grep -Fq 'android.permission.REQUEST_INSTALL_PACKAGES' "$TEMP_DIR/permissions.txt"; then echo '::error::Internal APK installer permission must not be present'; exit 1; fi
+            "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > "$TEMP_DIR/manifest.txt"
+            if grep -Fq 'UpdateApkProvider' "$TEMP_DIR/manifest.txt"; then echo '::error::Internal APK provider must not be present'; exit 1; fi
+          fi
           unzip -tq "$APK"
           unzip -l "$APK" | grep -F "assets/places/overture-jawa-20261213.db"
           test -s "$APK"
@@ -153,7 +159,7 @@ jobs:
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kalender-Falak-APK-v${{ env.FALAK_VERSION_NAME }}-release
+          name: Kalender-Falak-APK-v${{ env.FALAK_VERSION_NAME }}-build${{ env.FALAK_VERSION_CODE }}-release
           path: ${{ env.FALAK_APK_PATH }}
           if-no-files-found: error
           retention-days: 30

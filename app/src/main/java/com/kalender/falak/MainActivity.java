@@ -502,23 +502,12 @@ public class MainActivity extends Activity {
         private final MainActivity activityRef;
         private final Context context;
         private final WebView webViewRef;
-        private final AppUpdateManager appUpdater;
 
         public WebAppBridge(MainActivity act, WebView wv) {
             this.activityRef = act;
             this.context = act.getApplicationContext();
             this.webViewRef = wv;
-            this.appUpdater = new AppUpdateManager(act, json -> {
-                if (activityRef.isActivityAlive() && "file:///android_asset/index.html".equals(webViewRef.getUrl()))
-                    webViewRef.evaluateJavascript("if(window.__onNativeAppUpdate) window.__onNativeAppUpdate(" + JSONObject.quote(json) + ");", null);
-            });
         }
-
-        @JavascriptInterface
-        public void checkAppUpdate() { appUpdater.check(); }
-
-        @JavascriptInterface
-        public void installAppUpdate() { appUpdater.install(); }
 
         @JavascriptInterface
         public void openExternalUrl(String url) {

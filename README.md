@@ -1,19 +1,20 @@
-# Kalender Falak v1.2 - Signed Release
+# Kalender Falak v1.3 - Signed Release
 
-Versi 1.2 (versionCode 100), package `com.kalender.falak`.
+Versi 1.3 (versionCode 102), package `com.kalender.falak`.
 
-## Pembaruan aplikasi mulai build 100
+## Pembaruan aplikasi build 102
 
-- Instal build 100 bertanda tangan tetap satu kali. Pengaturan > Aplikasi > Pembaruan aplikasi: pemeriksaan otomatis setiap 24 jam saat aplikasi terbuka aktif secara default, dapat dimatikan. Periksa manual kapan saja.
-- Setiap rilis resmi dengan versionCode lebih tinggi dan tag `build-N` dapat diunduh langsung dari aplikasi. Android tetap meminta izin instalasi dari sumber ini dan konfirmasi pemasangan; tidak ada instalasi diam-diam. APK diverifikasi ukuran, SHA-256 bila tersedia, package ID, versionCode, dan sertifikat tetap sebelum installer dibuka.
-- Workflow cabang `revisi-alamat-kalkulator` dan `main` membangun, menguji, menandatangani, memeriksa database Overture bawaan, lalu menerbitkan APK resmi di GitHub Releases. Naikkan versionCode, meta application-build, dan riwayat pembaruan setiap rilis berikutnya. Rilis lama tidak ditimpa.
-- Data agenda dan pengaturan dipertahankan jika Android menerima update dengan package dan sertifikat yang sama. Uji instalasi fisik tetap diperlukan.
+- Pemeriksaan pembaruan otomatis tetap tersedia. Unduh dan pasang APK secara manual melalui browser dari halaman rilis resmi.
+- Tidak ada pengunduh/pemasang APK internal, provider APK atau izin REQUEST_INSTALL_PACKAGES.
+- Update Adventure dan database Overture offline bawaan build 101 tetap dipertahankan.
+- Cabang uji-keamanan-build102 menghasilkan APK bertanda tangan tetap tanpa publikasi otomatis. Uji Play Protect sebelum publikasi.
+- Rilis stabil dengan tag build-102 dan asset Kalender-Falak-build-102.apk diperlukan agar build 100/101 mendeteksi pembaruan. Jangan terbitkan sebelum verifikasi.
 
 ## Build APK di GitHub
 
 1. Tambahkan repository Actions Secrets `KEYSTORE_B64` dan `KEYSTORE_PASSWORD` dari paket signing privat yang disimpan di luar GitHub.
 2. Buka Actions > Build Kalender Falak APK > Run workflow. Push ke main/master juga memicu build otomatis.
-3. Unduh artifact `Kalender-Falak-APK-v1.2-release` dari run sukses. APK memakai sertifikat tetap yang diperiksa melalui SHA-256 di `signing/release-cert.sha256`.
+3. Unduh artifact `Kalender-Falak-APK-v1.3-build102-release` dari run sukses. APK memakai sertifikat tetap yang diperiksa melalui SHA-256 di `signing/release-cert.sha256`.
 
 Jangan commit keystore atau password. Setiap update wajib memakai sertifikat yang sama, package ID yang sama dan versionCode lebih tinggi. Peralihan dari debug ke release memerlukan cadangan data dan instalasi ulang bila Android menolak tanda tangan berbeda.
 
