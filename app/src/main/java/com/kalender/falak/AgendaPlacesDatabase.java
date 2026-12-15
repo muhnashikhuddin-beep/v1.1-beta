@@ -41,7 +41,7 @@ final class AgendaPlacesDatabase {
         return db;
     }
 
-    static String search(Context context, String input) throws Exception {
+    static synchronized String search(Context context, String input) throws Exception {
         JSONArray out = new JSONArray();
         if (input == null || input.length() > 160) return out.toString();
         String q = Normalizer.normalize(input, Normalizer.Form.NFKD).replaceAll("\\p{M}+", "")
@@ -49,11 +49,43 @@ final class AgendaPlacesDatabase {
         if (q.length() < 3) return out.toString();
         String[] words = q.split(" +");
         if (words.length > 10) return out.toString();
-        SQLiteDatabase conn = open(context);
-        HashSet<Long> seen = new HashSet<>();
-        query(conn, q, q, words[0], seen, out);
-        if (out.length() < 12) query(conn, q+"*", q, words[0], seen, out);
+        JSONArray candidates = new JSONArray();
+        for (File pack : OvertureRegionManager.files(context)) {
+            try (SQLiteDatabase region = SQLiteDatabase.openDatabase(pack.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS)) {
+                JSONArray rows = new JSONArray();
+                HashSet<Long> seen = new HashSet<>();
+                query(region,q,q,words[0],seen,rows);
+                if (rows.length()<12) query(region,q+"*",q,words[0],seen,rows);
+                for(int i=0;i<rows.length();i++) candidates.put(rows.getJSONObject(i));
+            } catch (Exception e) { android.util.Log.w("AgendaPlaces","Optional database unavailable",e); }
+        }
+        try {
+            SQLiteDatabase conn = open(context);
+            JSONArray rows = new JSONArray();
+            HashSet<Long> seen = new HashSet<>();
+            query(conn,q,q,words[0],seen,rows);
+            if(rows.length()<12) query(conn,q+"*",q,words[0],seen,rows);
+            for(int i=0;i<rows.length();i++) candidates.put(rows.getJSONObject(i));
+        } catch(Exception e) { android.util.Log.w("AgendaPlaces","Bundled database unavailable",e); }
+        java.util.ArrayList<JSONObject> ranked=new java.util.ArrayList<>();
+        for(int i=0;i<candidates.length();i++) ranked.add(candidates.getJSONObject(i));
+        ranked.sort((a,b)->Integer.compare(score(b,q),score(a,q)));
+        HashSet<String> identities=new HashSet<>();
+        for(JSONObject row:ranked){
+            String key=row.optString("name").toLowerCase(Locale.ROOT)+"|"+row.optString("lat")+"|"+row.optString("lon");
+            if(identities.add(key))out.put(row);
+            if(out.length()>=12)break;
+        }
         return out.toString();
+    }
+
+    private static int score(JSONObject row,String q){
+        String name=row.optString("name").toLowerCase(Locale.ROOT);
+        String address=row.optString("address").toLowerCase(Locale.ROOT);
+        int score=name.equals(q)?100:name.startsWith(q)?70:name.contains(q)?50:0;
+        for(String word:q.split(" ")) score+=name.contains(word)?8:address.contains(word)?3:0;
+        return score;
     }
 
     private static void query(SQLiteDatabase conn, String match, String q, String first,
