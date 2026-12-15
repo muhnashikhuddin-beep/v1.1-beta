@@ -6,28 +6,79 @@ import collections, json, math, pathlib, re, time, unicodedata, urllib.parse, ur
 
 BASE="https://geoservices.big.go.id/rbi/rest/services/BASEMAP/Rupabumi_Indonesia/MapServer"
 BBOX=(111.50,-6.90,111.80,-6.60)
-LAYERS={86:"ibadah 5K",296:"ibadah 10K",453:"ibadah 25K",300:"pendidikan 10K",452:"pendidikan 25K"}
+LAYERS={453:"ibadah 25K",296:"ibadah 10K",86:"ibadah 5K",452:"pendidikan 25K",300:"pendidikan 10K",90:"pendidikan 5K"}
 REFERENCES=["Roudlotul Mallahin","Jinni Wal Insi","Baitul Izzah","Nurul Muttaqin","Hidayatullah","Baitul Amal","Jami Belitung","Asyiqotul Ulum","Al Jalil","Baitul Haq","Jamius Shoghir","Al Munawar"]
 def norm(s):
     return re.sub(r"[^a-z0-9]+"," ",unicodedata.normalize("NFKD",str(s)).encode("ascii","ignore").decode().lower()).strip()
 def compact(s):
     return "".join(w for w in norm(s).split() if w not in {"masjid","mesjid","musholla","mushola","musala","mushalla","musolla","langgar","surau","mosque","jami","agung"})
-def fetch(url, params):
-    req=urllib.request.Request(url+"?"+urllib.parse.urlencode(params),headers={"User-Agent":"Kalender-Falak-BIG-pilot/1.0","Accept":"application/json"})
-    with urllib.request.urlopen(req,timeout=45) as response:
+def fetch(url, params, post=False):
+    encoded=urllib.parse.urlencode(params).encode("ascii")
+    req=urllib.request.Request(url if post else url+"?"+encoded.decode("ascii"),data=encoded if post else None,headers={"User-Agent":"Kalender-Falak-BIG-pilot/1.0","Accept":"application/json"})
+    with urllib.request.urlopen(req,timeout=25) as response:
         data=json.loads(response.read(12*1024*1024))
     if "error" in data:raise RuntimeError(str(data["error"]))
     return data
+
+def mercator(lon,lat):
+    return 6378137*math.radians(lon),6378137*math.log(math.tan(math.pi/4+math.radians(lat)/2))
+
+def lonlat(x,y):
+    if abs(x)<=180 and abs(y)<=90:return x,y
+    return math.degrees(x/6378137),math.degrees(2*math.atan(math.exp(y/6378137))-math.pi/2)
+
 def records(layer):
-    opts={"f":"json","where":"1=1","geometry":",".join(map(str,BBOX)),"geometryType":"esriGeometryEnvelope","inSR":4326,"outSR":4326,"spatialRel":"esriSpatialRelIntersects","returnGeometry":"true","outFields":"*","orderByFields":"OBJECTID ASC","resultRecordCount":500}
-    out=[]
-    for offset in range(0,5000,500):
-        result=fetch(f"{BASE}/{layer}/query",{**opts,"resultOffset":offset})
-        fs=result.get("features",[])
-        out.extend(fs)
-        if not result.get("exceededTransferLimit") and len(fs)<500:return out
-        if not fs:return out
-    raise RuntimeError("Record limit reached; pilot incomplete")
+    url=f"{BASE}/{layer}/query"
+    meta=fetch(f"{BASE}/{layer}",{"f":"json"})
+    fields={f["name"] for f in meta.get("fields",[])}
+    oid=meta.get("objectIdField") or next((f["name"] for f in meta.get("fields",[]) if f.get("type")=="esriFieldTypeOID"),"OBJECTID")
+    wanted=",".join(x for x in [oid,"NAMOBJ","REMARK","FGSPRP","FGSIBD","FGSPND","FCODE"] if x in fields)
+    if not wanted:raise RuntimeError("No supported attribute fields")
+    xmin,ymin=mercator(BBOX[0],BBOX[1]);xmax,ymax=mercator(BBOX[2],BBOX[3])
+    merc=",".join(str(round(v,3)) for v in [xmin,ymin,xmax,ymax])
+    degrees=",".join(map(str,BBOX))
+    envelope=json.dumps({"xmin":xmin,"ymin":ymin,"xmax":xmax,"ymax":ymax,"spatialReference":{"wkid":102100}},separators=(",",":"))
+    common={"f":"json","where":"1=1","geometryType":"esriGeometryEnvelope","spatialRel":"esriSpatialRelIntersects"}
+    variants=[
+        ("native",{"geometry":merc,"inSR":102100},False),
+        ("native-json",{"geometry":envelope,"inSR":102100},False),
+        ("wgs84",{"geometry":degrees,"inSR":4326},False),
+        ("native-post",{"geometry":merc,"inSR":102100},True),
+    ]
+    failures=[]
+    for name,spatial,post in variants:
+        try:
+            q={**common,**spatial}
+            # Return IDs first; avoids unsupported ordering/pagination parameters.
+            result=fetch(url,{**q,"returnIdsOnly":"true","returnGeometry":"false"},post)
+            if "objectIds" not in result:raise RuntimeError("Missing objectIds response")
+            ids=result.get("objectIds") or []
+            if len(ids)>5000:raise RuntimeError("Pilot record cap exceeded")
+            rows=[]
+            for i in range(0,len(ids),200):
+                batch=ids[i:i+200]
+                data=fetch(url,{"f":"json","objectIds":",".join(map(str,batch)),"outFields":wanted,"returnGeometry":"true"},post)
+                if len(data.get("features",[]))!=len(batch):raise RuntimeError("Incomplete ID batch")
+                rows.extend(data["features"])
+            print(f"Layer {layer}: {name} ID query succeeded; {len(rows)} features",flush=True)
+            return rows
+        except Exception as e:failures.append(f"{name} ids: {e}")
+        try:
+            # A simple feature query in the native coordinate system.
+            data=fetch(url,{**common,**spatial,"outFields":wanted,"returnGeometry":"true"},post)
+            if "features" not in data:raise RuntimeError("No features response")
+            rows=data["features"]
+            if data.get("exceededTransferLimit") or len(rows)>=int(meta.get("maxRecordCount",1000)):raise RuntimeError("Incomplete response; need ID paging")
+            print(f"Layer {layer}: {name} feature query succeeded; {len(rows)} features",flush=True)
+            return rows
+        except Exception as e:failures.append(f"{name} features: {e}")
+    # A small attribute-only diagnostic distinguishes unavailable data service
+    # from failure in the spatial filter. No nationwide records are fetched.
+    try:
+        diag=fetch(url,{"f":"json","where":"1=0","returnCountOnly":"true"})
+        failures.append("empty attribute count: "+str(diag))
+    except Exception as e:failures.append("empty attribute count: "+str(e))
+    raise RuntimeError("; ".join(failures))
 def category(name,remark,attributes,layer):
     n=norm(name);r=norm(remark)
     if re.search(r"\b(pesantren|ponpes|pondok pesantren)\b",n+" "+r):return "Pesantren"
@@ -46,7 +97,9 @@ def main():
                 c=category(n,r,a,layer)
                 if not c:continue
                 lon,lat=g.get("x"),g.get("y")
-                if not isinstance(lon,(int,float)) or not isinstance(lat,(int,float)) or not math.isfinite(lon) or not math.isfinite(lat) or not(BBOX[0]<=lon<=BBOX[2] and BBOX[1]<=lat<=BBOX[3]):continue
+                if not isinstance(lon,(int,float)) or not isinstance(lat,(int,float)) or not math.isfinite(lon) or not math.isfinite(lat):continue
+                lon,lat=lonlat(lon,lat)
+                if not(BBOX[0]<=lon<=BBOX[2] and BBOX[1]<=lat<=BBOX[3]):continue
                 counts[layer]["classified"]+=1
                 if not n or norm(n) in {"masjid","mesjid","musala","musholla","mushola","pondok pesantren","pesantren","no name","tanpa nama","tidak ada nama","-","0"}:
                     unnamed[c]+=1;continue
@@ -76,5 +129,6 @@ def main():
     import os
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:f.write(report)
-    if not counts:raise RuntimeError("No BIG layer query succeeded")
+    if not counts:raise RuntimeError("No BIG layer query succeeded; coverage is unknown, not zero")
+    if not rows:raise RuntimeError("No named target records retrieved; do not treat this as a successful coverage test")
 if __name__=="__main__":main()
