@@ -2,12 +2,16 @@ name: Build Kalender Falak APK
 
 on:
   push:
-    branches: [main, master, uji-rilis-v1.2-build98]
+    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator]
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
+
+concurrency:
+  group: falak-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -77,6 +81,8 @@ jobs:
         run: |
           python3 tests/build-places-db.py overture-download app/src/main/assets/places/overture-jawa-20261213.db
           test -s app/src/main/assets/places/overture-jawa-20261213.db
+      - name: Test app update metadata and installer wiring
+        run: node tests/check-app-update.cjs
       - name: Verify in-app version and update history
         run: node tests/check-update-history.cjs
       - name: Check QR and native bridge wiring
@@ -143,7 +149,7 @@ jobs:
           unzip -tq "$APK"
           unzip -l "$APK" | grep -F "assets/places/overture-jawa-20261213.db"
           test -s "$APK"
-          printf 'FALAK_APK_PATH=%s\nFALAK_VERSION_NAME=%s\n' "$APK" "$VERSION_NAME" >> "$GITHUB_ENV"
+          printf 'FALAK_APK_PATH=%s\nFALAK_VERSION_NAME=%s\nFALAK_VERSION_CODE=%s\n' "$APK" "$VERSION_NAME" "$VERSION_CODE" >> "$GITHUB_ENV"
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
@@ -151,3 +157,44 @@ jobs:
           path: ${{ env.FALAK_APK_PATH }}
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/revisi-alamat-kalkulator' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: falak-stable-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Kalender-Falak-APK-*-release
+          merge-multiple: true
+          path: dist
+      - name: Publish signed APK as stable release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE=$(sed -nE 's/^ *versionCode +([0-9]+) *$/\1/p' app/build.gradle)
+          VERSION_NAME=$(sed -nE 's/^ *versionName +"([0-9.]+)" *$/\1/p' app/build.gradle)
+          if [[ "$VERSION_CODE" -lt 100 ]]; then exit 0; fi
+          TAG="build-$VERSION_CODE"
+          NAME="Kalender-Falak-$TAG.apk"
+          cp "dist/Kalender-Falak-v$VERSION_NAME.apk" "$RUNNER_TEMP/$NAME"
+          cd "$RUNNER_TEMP"
+          sha256sum "$NAME" > "$NAME.sha256"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Never replace an existing build; inspect any failed draft."
+            exit 1
+          fi
+          LATEST=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft,isPrerelease --jq '[.[]|select(.isDraft==false and .isPrerelease==false)|.tagName|select(test("^build-[0-9]+$"))|sub("^build-";"")|tonumber]|max // 0')
+          [[ "$VERSION_CODE" -gt "$LATEST" ]] || { echo '::error::Release build must increase'; exit 1; }
+          gh release create "$TAG" "$NAME" "$NAME.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kalender Falak v$VERSION_NAME - Build $VERSION_CODE" --notes "APK release resmi bertanda tangan tetap. Pembaruan menggunakan nomor build." --draft
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$NAME"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

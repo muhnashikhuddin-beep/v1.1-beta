@@ -1,6 +1,13 @@
 # Kalender Falak v1.2 - Signed Release
 
-Versi 1.2 (versionCode 97), package `com.kalender.falak`.
+Versi 1.2 (versionCode 100), package `com.kalender.falak`.
+
+## Pembaruan aplikasi mulai build 100
+
+- Instal build 100 bertanda tangan tetap satu kali. Pengaturan > Aplikasi > Pembaruan aplikasi: pemeriksaan otomatis setiap 24 jam saat aplikasi terbuka aktif secara default, dapat dimatikan. Periksa manual kapan saja.
+- Setiap rilis resmi dengan versionCode lebih tinggi dan tag `build-N` dapat diunduh langsung dari aplikasi. Android tetap meminta izin instalasi dari sumber ini dan konfirmasi pemasangan; tidak ada instalasi diam-diam. APK diverifikasi ukuran, SHA-256 bila tersedia, package ID, versionCode, dan sertifikat tetap sebelum installer dibuka.
+- Workflow cabang `revisi-alamat-kalkulator` dan `main` membangun, menguji, menandatangani, memeriksa database Overture bawaan, lalu menerbitkan APK resmi di GitHub Releases. Naikkan versionCode, meta application-build, dan riwayat pembaruan setiap rilis berikutnya. Rilis lama tidak ditimpa.
+- Data agenda dan pengaturan dipertahankan jika Android menerima update dengan package dan sertifikat yang sama. Uji instalasi fisik tetap diperlukan.
 
 ## Build APK di GitHub
 

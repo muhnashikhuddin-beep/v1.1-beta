@@ -1,0 +1,17 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const h=fs.readFileSync('app/src/main/assets/index.html','utf8');
+const m=h.match(/function fplusBuildFromTag\(s\)\{[^\n]+\}/);
+assert(m,'Missing build parser');
+const parse=vm.runInNewContext(m[0]+';fplusBuildFromTag');
+for(const [tag,code] of [['build-100',100],['build-101',101],['build-1000',1000],['v1.2',0],['build-99',0],['build-0101',0],['build-101-beta',0],['build-9999999999',0]])assert.equal(parse(tag),code);
+const native=fs.readFileSync('app/src/main/java/com/kalender/falak/AppUpdateManager.java','utf8');
+const bridge=fs.readFileSync('app/src/main/java/com/kalender/falak/MainActivity.java','utf8');
+const manifest=fs.readFileSync('app/src/main/AndroidManifest.xml','utf8');
+const workflow=fs.readFileSync('.github/workflows/build-apk.yml','utf8');
+const cert=fs.readFileSync('signing/release-cert.sha256','utf8').trim();
+assert(native.includes(cert));assert(native.includes('version(incoming)!=r.build'));assert(native.includes('CERT.equals(cert(incoming))'));
+assert(bridge.includes('checkAppUpdate()')&&bridge.includes('installAppUpdate()'));
+assert(manifest.includes('REQUEST_INSTALL_PACKAGES')&&manifest.includes('.UpdateApkProvider')&&manifest.includes('android:grantUriPermissions="true"'));
+assert(h.includes('fplusCurrentBuild()')&&h.includes('__onNativeAppUpdate')&&h.includes('fpplusInstallUpdate'));
+assert(workflow.includes('gh release create "$TAG"')&&workflow.includes('gh release edit "$TAG"')&&workflow.includes('assets/places/overture-jawa-20261213.db'));
+console.log('PASS updater build parser, signing pin and Android/release wiring');
