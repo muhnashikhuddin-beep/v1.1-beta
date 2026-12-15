@@ -16,7 +16,7 @@ public class FalakWidgetJobService extends JobService {
         final Context appCtx = getApplicationContext();
         FalakWidgetProvider.runInBackground(() -> {
             try {
-                FalakWidgetProvider.updateAllWidgets(appCtx);
+                FalakWidgetProvider.refreshForWatchdog(appCtx);
             } catch (Throwable ignored) {
             } finally {
                 try {
@@ -30,7 +30,7 @@ public class FalakWidgetJobService extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters params) {
-        return false;
+        return true;
     }
 
     public static void scheduleWatchdog(Context context) {
