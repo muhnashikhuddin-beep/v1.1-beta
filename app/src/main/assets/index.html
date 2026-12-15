@@ -33333,15 +33333,16 @@ const AG_OVERTURE_ROWS = [];
 const agPlaceSearch = {timer:null, controller:null, serial:0, cache:new Map(), lastRequest:0};
 
 const AG_PROVIDER_KEY="kalender_falak_agenda_provider_device_v1";
-const AG_PROVIDERS=Object.freeze({photon:"Photon",geoapify:"Geoapify",google:"Google Places",locationiq:"LocationIQ",opencage:"OpenCage"});
+const AG_PROVIDERS=Object.freeze({photon:"Photon",geoapify:"Geoapify",google:"Google Places",locationiq:"LocationIQ",opencage:"OpenCage",overture_api:"Overture Maps"});
 const AG_PROVIDER_INFO=Object.freeze({
   photon:{help:"Tanpa API key. Data offline tetap aktif."},
   geoapify:{help:"Gunakan key Geocoding API.",url:"https://myprojects.geoapify.com/"},
   google:{help:"Aktifkan Places API (New) dan billing. Pencarian online saat diminta.",url:"https://console.cloud.google.com/"},
   locationiq:{help:"Gunakan access token. Pencarian online saat diminta.",url:"https://locationiq.com/"},
-  opencage:{help:"Gunakan key Geocoding API. Akun gratis hanya untuk pengujian.",url:"https://opencagedata.com/"}
+  opencage:{help:"Gunakan key Geocoding API. Akun gratis hanya untuk pengujian.",url:"https://opencagedata.com/"},
+  overture_api:{help:"Pencarian nama tempat dalam radius 25 km dari markaz. Untuk daerah lain, ketik nama tempat, kota/kabupaten (Photon menentukan titik daerah). Pencarian online saat diminta untuk menghemat kuota.",url:"https://app.overturemapsapi.com/"}
 });
-const calAgendaManualProvider=p=>p==="google"||p==="locationiq"||p==="opencage";
+const calAgendaManualProvider=p=>p==="google"||p==="locationiq"||p==="opencage"||p==="overture_api";
 function calAgendaProviderConfig(){
   const keys={};
   for(const p of Object.keys(AG_PROVIDERS))if(p!=="photon")keys[p]="";
@@ -33405,6 +33406,41 @@ function calAgendaGeoapifyNormalize(data){
   }
   return result;
 }
+function calAgendaOvertureNormalize(data){
+  const result=[],seen=new Set();
+  const rows=Array.isArray(data)?data:Array.isArray(data?.features)?data.features:[];
+  for(const f of rows){
+    const p=f?.properties||{},c=f?.geometry?.coordinates;
+    if(f?.geometry?.type!=="Point"||!Array.isArray(c)||c.length<2)continue;
+    const a=(Array.isArray(p.addresses)?p.addresses:[])[0]||{};
+    if(a.country&&String(a.country).toUpperCase()!=="ID")continue;
+    const address=[a.freeform,a.locality,a.region,a.postcode,a.country].map(x=>String(x||"").trim()).filter(Boolean).filter((v,i,all)=>all.indexOf(v)===i).join(", ");
+    const place=calAgendaNormalizeAddressResult(p.names?.primary||p.name,address,c[1],c[0],"overture_api");
+    if(!place)continue;
+    const k=calAgendaPlaceIdentity(place);if(seen.has(k))continue;seen.add(k);result.push(place);if(result.length>=8)break;
+  }
+  return result;
+}
+async function calAgendaOvertureSearchParams(q,opts){
+  const parts=String(q).split(","),name=parts.shift().trim(),area=parts.join(",").trim();
+  if(name.length<2)throw new Error("OVERTURE_NAME");
+  let loc=getActiveCoordsAndName(),lat=loc?.latDeg,lon=loc?.lonDeg;
+  if(area){
+    const geo=new URL("https://photon.komoot.io/api/");
+    for(const [k,v] of Object.entries({q:area,limit:"5",countrycode:"ID"}))geo.searchParams.set(k,v);
+    const res=await fetch(geo.href,opts);
+    if(!res.ok)throw new Error("OVERTURE_AREA");
+    const data=await res.json();
+    const valid=(Array.isArray(data?.features)?data.features:[]).filter(f=>{
+      const p=f?.properties||{},c=f?.geometry?.coordinates;
+      return ["city","town","village","county","district","locality","state","municipality"].includes(p.type)&&String(p.countrycode||"").toUpperCase()==="ID"&&Array.isArray(c)&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[0])<=180&&Math.abs(c[1])<=90;
+    });
+    if(!valid.length)throw new Error("OVERTURE_AREA");
+    [lon,lat]=valid[0].geometry.coordinates;
+  }
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new Error("OVERTURE_MARKAZ");
+  return {lat:String(lat),lng:String(lon),radius:"25000",country:"ID",name_prefix:name,limit:"8",format:"geojson"};
+}
 async function calAgendaRemotePlaces(q,cfg,signal){
   const opts={signal,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"};
   let url,request=opts,normalizer=calAgendaPlaceNormalize;
@@ -33420,6 +33456,12 @@ async function calAgendaRemotePlaces(q,cfg,signal){
     url=new URL("https://api.opencagedata.com/geocode/v1/json");
     for(const [k,v] of Object.entries({key:cfg.keys.opencage,q,countrycode:"id",language:"id",limit:"8",no_annotations:"1"}))url.searchParams.set(k,v);
     normalizer=calAgendaOpenCageNormalize;
+  }else if(cfg.provider==="overture_api"){
+    url=new URL("https://api.overturemapsapi.com/places");
+    const params=await calAgendaOvertureSearchParams(q,opts);
+    for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
+    request={...opts,headers:{"x-api-key":cfg.keys.overture_api}};
+    normalizer=calAgendaOvertureNormalize;
   }else if(cfg.provider==="google"){
     url=new URL("https://places.googleapis.com/v1/places:searchText");
     request={...opts,method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":cfg.keys.google,"X-Goog-FieldMask":"places.id,places.displayName,places.formattedAddress,places.attributions"},body:JSON.stringify({textQuery:q,languageCode:"id",regionCode:"ID",pageSize:8})};
@@ -33613,6 +33655,7 @@ function calAgendaRenderPlaceResults(places,query="",online=false,unavailable=fa
   if(places.some(p=>p.source==="overture")){credit.append("Data offline: ");addCredit("Overture Maps","https://docs.overturemaps.org/attribution/");credit.append(" · ");addCredit("CDLA 2.0","https://cdla.dev/permissive-2-0/");}
   const credited=new Set(places.map(p=>p.source==="history"?p.origin:p.source));if(online)credited.add(provider);
   if(["photon","geoapify","locationiq","opencage"].some(p=>credited.has(p))){if(credit.childNodes.length)credit.append(" | ");addCredit("© OpenStreetMap contributors","https://www.openstreetmap.org/copyright");if(credited.has("photon"))credit.append(" · Photon");if(credited.has("geoapify")){credit.append(" · ");addCredit("Geoapify","https://www.geoapify.com/");}if(credited.has("locationiq")){credit.append(" · ");addCredit("Search by LocationIQ.com","https://locationiq.com/");}if(credited.has("opencage")){credit.append(" · ");addCredit("OpenCage","https://opencagedata.com/credits");}}
+  if(credited.has("overture_api")){if(credit.childNodes.length)credit.append(" | ");addCredit("Overture Maps","https://docs.overturemaps.org/attribution/");credit.append(" · ");addCredit("Overture Maps API","https://www.overturemapsapi.com/");if(query.includes(",")){credit.append(" · ");addCredit("© OpenStreetMap contributors","https://www.openstreetmap.org/copyright");credit.append(" · Photon (titik daerah)");}}
   if(credit.childNodes.length)list.append(credit);
   list.hidden=!(places.length||query&&(!online||unavailable));
 }
@@ -33678,7 +33721,7 @@ async function calAgendaFetchPlaces(q,serial,forceOnline=false){
     }
     showOnline(remote);
   }catch(e){
-    if(active())showOnline([],e?.message==="HTTP 401"||e?.message==="HTTP 403"?"API key atau izin API ditolak. Periksa Pengaturan.":e?.message==="HTTP 429"?"Kuota API atau batas permintaan tercapai. Coba lagi nanti.":true);
+    if(active())showOnline([],e?.message==="OVERTURE_AREA"?"Kota/kabupaten tidak ditemukan. Periksa nama daerah.":e?.message==="OVERTURE_MARKAZ"?"Atur koordinat markaz terlebih dahulu.":e?.message==="OVERTURE_NAME"?"Masukkan nama tempat.":e?.message==="HTTP 401"||e?.message==="HTTP 403"?"API key atau izin API ditolak. Periksa Pengaturan.":e?.message==="HTTP 429"?"Kuota API atau batas permintaan tercapai. Coba lagi nanti.":true);
   }finally{clearTimeout(timeout);if(agPlaceSearch.controller===controller)agPlaceSearch.controller=null;}
 }
 
