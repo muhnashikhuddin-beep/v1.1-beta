@@ -119,9 +119,24 @@ final class OvertureRegionManager {
             }
             JSONObject meta=metadata(tmp);
             if(!id.equals(meta.getString("id"))||!province.equals(meta.getString("province"))||!version.equals(meta.getString("version"))||count!=meta.getLong("count"))throw new IOException("Metadata paket tidak cocok.");
-            try(SQLiteDatabase db=SQLiteDatabase.openDatabase(tmp.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY|SQLiteDatabase.NO_LOCALIZED_COLLATORS)){
-                try(Cursor check=db.rawQuery("PRAGMA quick_check",null)){if(!check.moveToFirst()||!"ok".equals(check.getString(0)))throw new IOException("Database rusak.");}
+            // SQLite 3.44 can falsely reject FTS4 databases opened read-only during
+            // quick_check (fixed upstream in 3.45.1). Validate only the verified,
+            // private staging file read-write; installed databases remain read-only.
+            try(SQLiteDatabase db=SQLiteDatabase.openDatabase(tmp.getAbsolutePath(),null,SQLiteDatabase.OPEN_READWRITE|SQLiteDatabase.NO_LOCALIZED_COLLATORS)){
+                db.disableWriteAheadLogging();
+                try(Cursor check=db.rawQuery("PRAGMA quick_check",null)){
+                    if(!check.moveToFirst())throw new IOException("Pemeriksaan database tidak memberikan hasil.");
+                    String detail=check.getString(0);
+                    if(!"ok".equalsIgnoreCase(detail)||check.moveToNext()){
+                        android.util.Log.w("Overture","SQLite quick_check: "+detail);
+                        String safe=detail==null?"tidak diketahui":detail.replaceAll("[\\r\\n]+"," ");
+                        throw new IOException("Validasi SQLite gagal: "+safe.substring(0,Math.min(safe.length(),160)));
+                    }
+                }
                 try(Cursor check=db.rawQuery("SELECT count(*) FROM places",null)){if(!check.moveToFirst()||check.getLong(0)!=count)throw new IOException("Jumlah data tidak cocok.");}
+                // Explicit FTS4 verification also covers older SQLite versions
+                // whose quick_check does not check the full-text index.
+                db.execSQL("INSERT INTO place_search(place_search) VALUES('integrity-check')");
                 try(Cursor check=db.rawQuery("SELECT p.name FROM place_search JOIN places p ON p.rowid=place_search.docid WHERE place_search MATCH ? LIMIT 1",new String[]{"masjid"})){check.moveToFirst();}
             }
             synchronized(AgendaPlacesDatabase.class){Os.rename(tmp.getAbsolutePath(),dest.getAbsolutePath());}

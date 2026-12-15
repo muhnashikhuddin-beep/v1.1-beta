@@ -35,6 +35,15 @@ vm.runInContext(block,ctxUpdate);
 const region=fs.readFileSync('app/src/main/java/com/kalender/falak/OvertureRegionManager.java','utf8');
 assert(h.includes('id:"update-adventure",title:"Update Adventure"')&&h.includes('page.extra==="adventure") kfAdventureSettings(extra)'));
 assert(bridge.includes('manageOvertureRegion(')&&region.includes('Os.rename('));
+// SQLite 3.44 read-only FTS integrity regression: verify the staging DB is writable,
+// while the installed search and metadata readers remain read-only.
+assert(region.includes('SQLiteDatabase.openDatabase(tmp.getAbsolutePath(),null,SQLiteDatabase.OPEN_READWRITE|SQLiteDatabase.NO_LOCALIZED_COLLATORS)'));
+assert(region.includes('SQLiteDatabase.openDatabase(f.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY|SQLiteDatabase.NO_LOCALIZED_COLLATORS)'));
+assert(region.includes('PRAGMA quick_check')&&region.includes("VALUES('integrity-check')"));
+assert(region.includes('MessageDigest.getInstance("SHA-256")')&&region.includes('Jumlah data tidak cocok.'));
+const searchDb=fs.readFileSync('app/src/main/java/com/kalender/falak/AgendaPlacesDatabase.java','utf8');
+assert(searchDb.includes('SQLiteDatabase.OPEN_READONLY')&&!searchDb.includes('SQLiteDatabase.OPEN_READWRITE'));
+console.log('PASS staged writable validation and installed read-only regression checks');
 const adv=h.match(/\/\/ Adventure \/ Overture offline regional packs\.[\s\S]*?\/\/ End Adventure settings\./);
 assert(adv,'Missing Adventure settings code');
 const requests=[];
