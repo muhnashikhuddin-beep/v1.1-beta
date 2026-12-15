@@ -42,6 +42,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".FalakWidgetSettingsActivity" android:exported="false" />
+
         <receiver
             android:name=".FalakWidgetProvider"
             android:exported="true"
