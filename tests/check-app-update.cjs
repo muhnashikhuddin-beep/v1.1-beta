@@ -15,3 +15,24 @@ assert(manifest.includes('REQUEST_INSTALL_PACKAGES')&&manifest.includes('.Update
 assert(h.includes('fplusCurrentBuild()')&&h.includes('__onNativeAppUpdate')&&h.includes('fpplusInstallUpdate'));
 assert(workflow.includes('gh release create "$TAG"')&&workflow.includes('gh release edit "$TAG"')&&workflow.includes('assets/places/overture-jawa-20261213.db'));
 console.log('PASS updater build parser, signing pin and Android/release wiring');
+
+const region=fs.readFileSync('app/src/main/java/com/kalender/falak/OvertureRegionManager.java','utf8');
+assert(h.includes('id:"update-adventure",title:"Update Adventure"')&&h.includes('page.extra==="adventure") kfAdventureSettings(extra)'));
+assert(bridge.includes('manageOvertureRegion(')&&region.includes('Os.rename('));
+const adv=h.match(/\/\/ Adventure \/ Overture offline regional packs\.[\s\S]*?\/\/ End Adventure settings\./);
+assert(adv,'Missing Adventure settings code');
+const requests=[];
+const ctx=vm.createContext({window:{AndroidWidgetBridge:{manageOvertureRegion:(...args)=>requests.push(args)}},document:{getElementById:()=>null}});
+vm.runInContext(adv[0],ctx);
+vm.runInContext('kfAdventureRequest("catalog")',ctx);
+assert.equal(requests[0][0],"catalog");assert.equal(requests[0][1],"jawa-tengah");
+ctx.window.__onOvertureRegion(requests[0][3]+1,'{}');
+assert.equal(vm.runInContext('kfAdventure.busy',ctx),true);
+ctx.window.__onOvertureRegion(requests[0][3],JSON.stringify({ok:true,installed:[],catalog:{province:"jawa-tengah",packages:[{id:"jawa-tengah-rembang",version:"test",label:"Rembang"}]}}));
+assert.equal(vm.runInContext('kfAdventure.packages.length',ctx),1);
+vm.runInContext('kfAdventureRequest("install","jawa-tengah-rembang")',ctx);
+assert.equal(requests[1][2],"jawa-tengah-rembang");
+ctx.window.__onOvertureRegion(requests[1][3],JSON.stringify({ok:false,error:"Paket daerah belum diterbitkan.",installed:[]}));
+assert.equal(vm.runInContext('kfAdventure.busy',ctx),false);
+assert.equal(vm.runInContext('kfAdventure.message',ctx),"Paket daerah belum diterbitkan.");
+console.log('PASS Adventure settings route, bridge requests, catalog and error handling');

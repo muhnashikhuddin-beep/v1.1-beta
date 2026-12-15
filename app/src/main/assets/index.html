@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kalender Falak v1.2</title>
 <meta name="application-version" content="1.2">
-<meta name="application-build" content="100">
+<meta name="application-build" content="101">
 <style>
   :root {
     --primary: #0b3b2c;
@@ -27849,6 +27849,15 @@ const IJTIMA_DETAIL_LABELS = {
 const KF_UPDATE_HISTORY = [
   {
     "version": "1.2",
+    "build": 101,
+    "date": "2026-12-15",
+    "changes": [
+      "Tambahkan menu Update Adventure untuk memeriksa, mengunduh dan memperbarui database Overture offline per daerah.",
+      "Pertahankan data bawaan Jawa Tengah dan Jawa Timur; pisahkan pembaruan data dari pembaruan APK."
+    ]
+  },
+  {
+    "version": "1.2",
     "build": 100,
     "date": "2026-12-15",
     "changes": [
@@ -27901,6 +27910,70 @@ function kfRenderAbout(extra){
   const dateLabel=iso=>{const d=new Date(iso+"T12:00:00+07:00");return Number.isNaN(d.getTime())?iso:d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"});};
   extra.innerHTML=`<div class="fpplus-form"><div style="padding:12px;border:1px solid var(--border);border-radius:12px"><strong>Kalender Falak</strong><p style="margin:6px 0">Versi <b>${calEscapeHtml(version)}</b> · Build <b>${calEscapeHtml(build)}</b></p><small>Hisab Al Anwar dan Ephemeris algoritmik</small></div><button type="button" class="cal-btn-secondary" onclick="switchTab('info')">Buka panduan</button><h3 style="margin:8px 0 2px">Riwayat pembaruan</h3>${KF_UPDATE_HISTORY.map((entry,i)=>`<details ${i===0?"open":""} style="border:1px solid var(--border);border-radius:10px;padding:10px"><summary style="cursor:pointer;font-weight:600">v${calEscapeHtml(entry.version)} · Build ${entry.build}${String(entry.build)===build?" (versi ini)":""}<span style="display:block;font-weight:400;color:var(--muted);font-size:.82em;margin-top:3px">${calEscapeHtml(dateLabel(entry.date))}</span></summary><ul style="margin:10px 0 0;padding-left:20px;line-height:1.55">${entry.changes.map(change=>`<li>${calEscapeHtml(change)}</li>`).join("")}</ul></details>`).join("")}<small style="color:var(--muted)">Riwayat versi berdasarkan catatan kode yang tersedia.</small></div>`;
 }
+// Adventure / Overture offline regional packs. Keep this separate from APK updates.
+const KF_ADV_PROVINCES=[
+ ["aceh","Aceh"],["sumatera-utara","Sumatera Utara"],["sumatera-barat","Sumatera Barat"],["riau","Riau"],["kepulauan-riau","Kepulauan Riau"],["jambi","Jambi"],["sumatera-selatan","Sumatera Selatan"],["bangka-belitung","Kep. Bangka Belitung"],["bengkulu","Bengkulu"],["lampung","Lampung"],["banten","Banten"],["dki-jakarta","DKI Jakarta"],["jawa-barat","Jawa Barat"],["jawa-tengah","Jawa Tengah"],["di-yogyakarta","DI Yogyakarta"],["jawa-timur","Jawa Timur"],["bali","Bali"],["nusa-tenggara-barat","Nusa Tenggara Barat"],["nusa-tenggara-timur","Nusa Tenggara Timur"],["kalimantan-barat","Kalimantan Barat"],["kalimantan-tengah","Kalimantan Tengah"],["kalimantan-selatan","Kalimantan Selatan"],["kalimantan-timur","Kalimantan Timur"],["kalimantan-utara","Kalimantan Utara"],["sulawesi-utara","Sulawesi Utara"],["gorontalo","Gorontalo"],["sulawesi-tengah","Sulawesi Tengah"],["sulawesi-barat","Sulawesi Barat"],["sulawesi-selatan","Sulawesi Selatan"],["sulawesi-tenggara","Sulawesi Tenggara"],["maluku","Maluku"],["maluku-utara","Maluku Utara"],["papua","Papua"],["papua-barat","Papua Barat"],["papua-selatan","Papua Selatan"],["papua-tengah","Papua Tengah"],["papua-pegunungan","Papua Pegunungan"],["papua-barat-daya","Papua Barat Daya"]
+];
+const kfAdventure={province:"jawa-tengah",installed:[],packages:[],catalogLoaded:false,serial:0,busy:false,action:"",message:""};
+function kfAdventureNative(){return typeof window.AndroidWidgetBridge?.manageOvertureRegion==="function";}
+function kfAdventureSize(bytes){const n=Number(bytes);return Number.isFinite(n)&&n>0?(n/1048576).toLocaleString("id-ID",{maximumFractionDigits:1,minimumFractionDigits:1})+" MB":"—";}
+function kfAdventureCount(n){return Number.isFinite(Number(n))?Number(n).toLocaleString("id-ID")+" lokasi":"";}
+function kfAdventureRequest(action,id=""){
+ if(kfAdventure.busy||!kfAdventureNative())return;
+ kfAdventure.busy=true;kfAdventure.action=action;
+ if(action==="catalog"){kfAdventure.catalogLoaded=false;kfAdventure.packages=[];}
+ kfAdventure.message=action==="install"?"Mengunduh dan memeriksa data. Jangan tutup aplikasi.":action==="catalog"?"Memeriksa paket daerah…":"Memeriksa data terpasang…";
+ const serial=++kfAdventure.serial;
+ kfAdventureRefresh();
+ try{window.AndroidWidgetBridge.manageOvertureRegion(action,kfAdventure.province,id,serial);}
+ catch(e){kfAdventure.busy=false;kfAdventure.message="Tidak dapat memulai. Coba lagi.";kfAdventureRefresh();}
+}
+window.__onOvertureRegion=function(serial,raw){
+ if(serial!==kfAdventure.serial||!kfAdventure.busy)return;
+ kfAdventure.busy=false;
+ try{
+  const data=JSON.parse(raw);
+  if(Array.isArray(data.installed))kfAdventure.installed=data.installed;
+  if(!data.ok){kfAdventure.message=String(data.error||"Data belum dapat diproses.");}
+  else if(kfAdventure.action==="catalog"){
+   const cat=data.catalog;
+   if(cat?.province!==kfAdventure.province||!Array.isArray(cat.packages))throw new Error("Katalog tidak valid");
+   kfAdventure.packages=cat.packages.filter(p=>typeof p.id==="string"&&p.id.startsWith(kfAdventure.province+"-")&&typeof p.version==="string");
+   kfAdventure.catalogLoaded=true;kfAdventure.message=kfAdventure.packages.length?"Pilih kabupaten atau kota untuk mengunduh atau memperbarui.":"Belum ada paket untuk provinsi ini.";
+  }else if(kfAdventure.action==="install"){kfAdventure.message="Data berhasil dipasang. Pencarian alamat dapat digunakan offline.";}
+  else kfAdventure.message="Pilih daerah dan periksa paket yang tersedia.";
+ }catch(e){kfAdventure.message="Status data tidak dapat dibaca. Coba lagi.";}
+ kfAdventureRefresh();
+};
+function kfAdventureSettings(extra){
+ extra.innerHTML='<div class="fpplus-form" id="kfAdventurePanel"><div style="padding:12px;border:1px solid var(--border);border-radius:10px"><strong>Data bawaan · Offline</strong><p style="margin:6px 0">Jawa Tengah dan Jawa Timur</p><small>523.294 lokasi · 13 Desember 2026. Tetap tersedia tanpa mengunduh ulang.</small></div><label for="kfAdventureProvince">Provinsi</label><select id="kfAdventureProvince"></select><button type="button" class="cal-btn-primary" id="kfAdventureCheck">Periksa paket daerah</button><p id="kfAdventureStatus" role="status" aria-live="polite"></p><div id="kfAdventurePackages" class="fpplus-form"></div><h3 style="margin:8px 0 0">Paket tambahan terpasang</h3><div id="kfAdventureInstalled" class="fpplus-form"></div><small>Internet hanya diperlukan saat memeriksa dan mengunduh paket. Data yang telah terpasang tetap tersedia offline. Sumber: Overture Maps Places.</small></div>';
+ const sel=document.getElementById("kfAdventureProvince");
+ for(const [id,label] of KF_ADV_PROVINCES){const o=document.createElement("option");o.value=id;o.textContent=label;sel.append(o);}
+ sel.value=kfAdventure.province;
+ sel.onchange=()=>{if(kfAdventure.busy)return;kfAdventure.province=sel.value;kfAdventure.packages=[];kfAdventure.catalogLoaded=false;kfAdventure.message="Periksa paket daerah untuk melihat kabupaten dan kota.";kfAdventureRefresh();};
+ document.getElementById("kfAdventureCheck").onclick=()=>kfAdventureRequest("catalog");
+ kfAdventureRefresh();
+ if(!kfAdventure.busy&&kfAdventureNative()&&!kfAdventure.catalogLoaded)kfAdventureRequest("status");
+}
+function kfAdventureRefresh(){
+ const panel=document.getElementById("kfAdventurePanel");if(!panel)return;
+ const native=kfAdventureNative();
+ const sel=document.getElementById("kfAdventureProvince"),btn=document.getElementById("kfAdventureCheck"),status=document.getElementById("kfAdventureStatus"),packages=document.getElementById("kfAdventurePackages"),installed=document.getElementById("kfAdventureInstalled");
+ sel.disabled=kfAdventure.busy||!native;btn.disabled=kfAdventure.busy||!native;
+ status.textContent=native?kfAdventure.message:"Unduhan paket tersedia melalui aplikasi Android, bukan versi HTML.";
+ packages.replaceChildren();installed.replaceChildren();
+ const card=(host,title,detail)=>{const row=document.createElement("div");row.className="fpplus-backup-row";const label=document.createElement("strong");label.textContent=title;const p=document.createElement("p");p.textContent=detail;row.append(label,p);host.append(row);return row;};
+ for(const p of kfAdventure.packages){
+  const old=kfAdventure.installed.find(x=>x.id===p.id),current=old&&old.version===p.version;
+  const row=card(packages,String(p.label||p.id),[kfAdventureCount(p.count),kfAdventureSize(p.bytes),"Versi "+p.version,old?"Terpasang: "+old.version:""].filter(Boolean).join(" · "));
+  const b=document.createElement("button");b.type="button";b.className="cal-btn-secondary";b.textContent=current?"Sudah terbaru":old?"Perbarui":"Unduh";b.disabled=!!current||kfAdventure.busy||!native;
+  b.onclick=()=>kfAdventureRequest("install",p.id);row.append(b);
+ }
+ for(const p of kfAdventure.installed){card(installed,String(p.label||p.id),[String(p.provinceLabel||p.province||""),kfAdventureCount(p.count),kfAdventureSize(p.bytes),"Versi "+String(p.version||"—")].filter(Boolean).join(" · "));}
+ if(!kfAdventure.installed.length){const p=document.createElement("p");p.textContent="Belum ada paket tambahan. Data bawaan tetap tersedia.";installed.append(p);}
+}
+// End Adventure settings.
+
 const FS_GROUPS = [
   {id:"lokasi", title:"Lokasi & Waktu", desc:"Markaz, GPS, zona dan format jam", icon:"pin", pages:[
     {id:"markaz",title:"Markaz & lokasi",desc:"Pilih tempat, GPS atau koordinat manual",cat:"lokasi",parts:[0,1,2,3,4],summary:"lokasi"},
@@ -27918,6 +27991,7 @@ const FS_GROUPS = [
     {id:"agenda",title:"Pengaturan agenda",desc:"Cegah jadwal bentrok",cat:"kalender",parts:[7]},
     {id:"alamat",title:"API pencarian alamat",desc:"Pilih layanan pencarian online",extra:"address-api"},
     {id:"alamat-tersimpan",title:"Alamat tersimpan",desc:"Riwayat lokasi yang pernah digunakan",extra:"address-memory"},
+    {id:"update-adventure",title:"Update Adventure",desc:"Overture offline · unduh dan perbarui data daerah",extra:"adventure"},
     {id:"tahunan",title:"Acara tahunan",desc:"Kelola haul dan acara berulang",cat:"kalender",parts:[5,6]}]},
   {id:"notifikasi", title:"Notifikasi & Alarm", desc:"Pengingat sholat, nada azan dan alarm harian", icon:"bell", pages:[
     {id:"notif",title:"Notifikasi sholat",desc:"Pengingat waktu sholat dan bilah status",cat:"alarm",parts:[0,1]},
@@ -27956,7 +28030,7 @@ const FS_PAGE_ICONS = {
   deklinasi:"sun",irtifa:"angle",ihtiyat:"clock",agenda:"agenda",tahunan:"calendar",
   notif:"bell",nada:"music",alarm:"alarm",google:"sync",cadangan:"backup",otomatis:"sync",
   tema:"moon",kalender:"text", "susunan-kalender":"calendar",penanda:"palette",gaya:"widget",
-  latar:"palette",teks:"text",susunan:"widget",tentang:"info",pembaruan:"download",reset:"reset"
+  latar:"palette",teks:"text",susunan:"widget",tentang:"info",pembaruan:"download",reset:"reset","update-adventure":"download"
 };
 const FS_ICONS = {
  agenda:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M4 9h16m-11 4h7m-7 4h7"/>',
@@ -28031,6 +28105,7 @@ function fsRender(raw) {
   if(page&&["theme","autobackup","updates"].includes(page.extra)) fplusRenderExtra(extra,page.extra);
   if(page&&page.extra==="address-api") calAgendaProviderSettings(extra);
   if(page&&page.extra==="address-memory") calAgendaSavedAddressesSettings(extra);
+  if(page&&page.extra==="adventure") kfAdventureSettings(extra);
   if(page&&page.id==="isbat"&&typeof isbatRefreshPreview==="function") isbatRefreshPreview(false);
   if(page&&page.cat==="widget"&&typeof weRenderPreview==="function") weRenderPreview();
 }
