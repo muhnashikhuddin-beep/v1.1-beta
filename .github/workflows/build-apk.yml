@@ -3,6 +3,11 @@ name: Build Kalender Falak APK
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'data/overture/**'
+      - 'scripts/update-overture.py'
+      - '.github/workflows/update-overture-adventure.yml'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
