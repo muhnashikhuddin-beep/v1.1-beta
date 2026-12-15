@@ -48,7 +48,7 @@ def slug(value):
 ALIASES = {slug(label): key for key,label in PROVINCES}
 ALIASES.update({key:key for key in LABELS})
 ALIASES.update({
-    "jakarta":"dki-jakarta","jakarta-raya":"dki-jakarta","special-capital-region-of-jakarta":"dki-jakarta",
+    "jakarta":"dki-jakarta","jakarta-raya":"dki-jakarta","jakarta-special-capital-region":"dki-jakarta","special-capital-region-of-jakarta":"dki-jakarta",
     "daerah-khusus-ibukota-jakarta":"dki-jakarta","daerah-khusus-jakarta":"dki-jakarta",
     "central-java":"jawa-tengah","east-java":"jawa-timur","west-java":"jawa-barat",
     "yogyakarta":"di-yogyakarta","daerah-istimewa-yogyakarta":"di-yogyakarta","special-region-of-yogyakarta":"di-yogyakarta",
@@ -66,6 +66,31 @@ def province_key(name):
     for pre in ("provinsi-","province-of-"):
         if k.startswith(pre): k=k[len(pre):]
     return ALIASES.get(k) or ALIASES.get(k.replace("sumatra","sumatera"))
+
+# geoBoundaries IDN ADM1/ADM2 represents 2020, before the 2022 Papua split.
+# Assign existing ADM2 polygons to the legally established provinces; do not invent geometry.
+# UU 14, 15, 16 and 29/2022. https://papuabarat-ppid.bpk.go.id/lhp/384
+PAPUA_DISTRICTS={
+    "papua-selatan": ["merauke","boven-digoel","mappi","asmat"],
+    "papua-tengah": ["nabire","puncak-jaya","paniai","mimika","puncak","dogiyai","intan-jaya","deiyai"],
+    "papua-pegunungan": ["jayawijaya","pegunungan-bintang","yahukimo","tolikara","mamberamo-tengah","yalimo","lanny-jaya","nduga"],
+    "papua-barat-daya": ["sorong","sorong-selatan","raja-ampat","tambrauw","maybrat"],
+    "papua": ["biak-numfor","jayapura","keerom","kepulauan-yapen","mamberamo-raya","sarmi","supiori","waropen"],
+    "papua-barat": ["fakfak","kaimana","manokwari","manokwari-selatan","pegunungan-arfak","teluk-bintuni","teluk-wondama"]
+}
+PAPUA_LOOKUP={d:k for k,ds in PAPUA_DISTRICTS.items() for d in ds}
+PAPUA_NAME_ALIASES={"boven-digul":"boven-digoel","star-mountains":"pegunungan-bintang",
+    "central-mamberamo":"mamberamo-tengah","south-sorong":"sorong-selatan","south-manokwari":"manokwari-selatan",
+    "yapen":"kepulauan-yapen","yapen-islands":"kepulauan-yapen","biak-noemfoor":"biak-numfor",
+    "arfak-mountains":"pegunungan-arfak","bintuni-bay":"teluk-bintuni","wondama-bay":"teluk-wondama"}
+def district_key(name):
+    k=slug(name)
+    k=re.sub(r"^(kabupaten|kab|kota|regency|city|municipality)-", "", k)
+    k=re.sub(r"-(regency|city|municipality)$","",k)
+    return PAPUA_NAME_ALIASES.get(k,k)
+def papua_province(parent,name):
+    if parent not in PAPUA_DISTRICTS:return parent
+    return PAPUA_LOOKUP.get(district_key(name),parent)
 
 def get_json(url, timeout=90):
     req = urllib.request.Request(url, headers={"Accept":"application/json","User-Agent":"Kalender-Falak-Overture"})
@@ -126,7 +151,7 @@ def load_areas():
         parents[str(p.get("shapeID"))]=key
     keys=list(provinces)
     tree=STRtree([provinces[k] for k in keys])
-    areas={k:[] for k in keys}
+    areas={k:[] for k in LABELS}
     for f in f2:
         p=f["properties"];name=str(p["shapeName"]);g=make_valid(shape(f["geometry"]))
         if g.is_empty:continue
@@ -135,9 +160,18 @@ def load_areas():
             pt=g.representative_point();hits=tree.query(pt,predicate="intersects")
             if len(hits)!=1:continue
             key=keys[int(hits[0])]
+        key=papua_province(key,name)
         ident=str(p.get("shapeID") or name)
         areas[key].append((name,ident,g))
     source=[{"level":level,"source":m.get("boundarySource"),"license":m.get("boundaryLicense"),"url":GEO+level+"/"} for level,m in [("ADM1",m1),("ADM2",m2)]]
+    source.append({"method":"Papua ADM2 reassignment based on 2022 provincial formation laws","url":"https://papuabarat-ppid.bpk.go.id/lhp/384"})
+    for key in ("papua-selatan","papua-tengah","papua-pegunungan","papua-barat-daya"):
+        actual={district_key(x[0]) for x in areas[key]}
+        expected=set(PAPUA_DISTRICTS[key])
+        if expected-actual:
+            print("::warning::Missing district geometry for "+key+": "+str(sorted(expected-actual)),flush=True)
+            areas[key]=[]  # Do not publish a partial or mislabeled new province.
+        else:print("Mapped",key,[x[0] for x in areas[key]],flush=True)
     return areas,source
 
 def digest(path):
@@ -306,7 +340,7 @@ def run(version,limit):
     if missing:print("Unmapped provinces (not published):",missing,flush=True)
     # Unattempted/stale provinces first; prevent one failure from starving the rest.
     attempts=state.setdefault("attempts",{})
-    pending.sort(key=lambda k:attempts.get(k,""))
+    pending.sort(key=lambda k:(k!="dki-jakarta",attempts.get(k,"")))
     start=time.monotonic()
     failures=[]
     for province in pending[:limit]:
@@ -339,6 +373,13 @@ def selftest():
             assert c.execute("SELECT p.name FROM place_search JOIN places p ON p.rowid=place_search.docid WHERE place_search MATCH ?",("masjid",)).fetchone()==("Masjid Uji",)
         assert len(PROVINCES)==38 and len(LABELS)==38
         assert province_key("Central Java")=="jawa-tengah"
+        assert province_key("Jakarta Special Capital Region")=="dki-jakarta"
+        assert papua_province("papua","Merauke Regency")=="papua-selatan"
+        assert papua_province("papua","Kabupaten Mamberamo Tengah")=="papua-pegunungan"
+        assert papua_province("papua","Puncak Jaya")=="papua-tengah"
+        assert papua_province("papua-barat","Kota Sorong")=="papua-barat-daya"
+        assert papua_province("papua-barat","Manokwari")=="papua-barat"
+        assert papua_province("jawa-tengah","Kota Sorong")=="jawa-tengah"
     print("PASS synthetic Android-compatible SQLite, gzip, hash and FTS4")
 if __name__=="__main__":
     if sys.argv[1]=="plan":plan()
