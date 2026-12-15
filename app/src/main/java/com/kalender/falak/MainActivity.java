@@ -524,6 +524,19 @@ public class MainActivity extends Activity {
             } catch (RuntimeException ignored) {}
         }
 
+        @JavascriptInterface
+        public void manageOvertureRegion(final String action, final String province, final String id, final int serial) {
+            if (action == null || province == null || id == null || action.length() > 16 || province.length() > 120 || id.length() > 120) return;
+            OvertureRegionManager.EXECUTOR.execute(() -> {
+                final String json = OvertureRegionManager.execute(context, action, province, id).toString();
+                activityRef.runOnUiThread(() -> {
+                    if (activityRef.isActivityAlive() && activityRef.webView != null)
+                        activityRef.webView.evaluateJavascript("if(window.__onOvertureRegion) window.__onOvertureRegion("+
+                                serial + "," + JSONObject.quote(json) + ");", null);
+                });
+            });
+        }
+
         private final java.util.concurrent.atomic.AtomicInteger latestPlaceRequest = new java.util.concurrent.atomic.AtomicInteger();
         @JavascriptInterface
         public void searchAgendaPlaces(final String query, final int serial) {
