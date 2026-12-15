@@ -494,7 +494,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         }
 
         styleObj = resolveWidgetStyle(prefs, rootJson, widgetMode, appWidgetId);
-        boolean textOutline = styleObj.optBoolean("textOutline", true);
+        boolean textOutline = styleObj.optBoolean("textOutline", styleObj.optInt("opacity", 78) <= 45);
         boolean textShadow = styleObj.optBoolean("textShadow", false);
         int outlineColor = parseHexColorSafe(styleObj.optString("outlineColor", "#000000"), Color.BLACK);
         float outlineDp = (Math.max(0, Math.min(5, styleObj.optInt("outlineStep", 2))) + 1) * .5f;
@@ -670,7 +670,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         float fontRatio = context.getResources().getDisplayMetrics().scaledDensity / Math.max(.1f,context.getResources().getDisplayMetrics().density);
         float clockSize = FalakWidgetLayoutRules.clock(widgetMode,vertical,effW,effH,scale,fontRatio);
         boolean showDates = FalakWidgetLayoutRules.showDates(effH,vertical);
-        float dateScale = Math.min(scale, Math.max(.65f, FalakWidgetLayoutRules.contentWidth(effW) / (vertical ? 155f : 280f))) / Math.max(1f,fontRatio);
+        float dateScale = FalakWidgetLayoutRules.dateScale(widgetMode, vertical, effW, scale, fontRatio);
 
         String tzIdToUse;
         String fmt12;
@@ -763,11 +763,13 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         }
 
         FalakWidgetViews views = new FalakWidgetViews(context,textOutline,outlineColor,outlineDp,textShadow);
-        Intent configIntent = new Intent(context, FalakWidgetSettingsActivity.class);
-        configIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-        configIntent.setData(android.net.Uri.parse("falak-widget://settings/" + appWidgetId));
-        views.setOnClickPendingIntent(R.id.btnWidgetSettings, PendingIntent.getActivity(context, appWidgetId, configIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        views.setTextColor(R.id.btnWidgetSettings, primaryTextColor);
+        // Restore symmetric build-99 spacing; adapt only when the host is small.
+        float padDensity = context.getResources().getDisplayMetrics().density;
+        int padX = Math.round(FalakWidgetLayoutRules.horizontalPadding(widgetMode, effW) * padDensity);
+        int padY = Math.round(FalakWidgetLayoutRules.verticalPadding(widgetMode, effH) * padDensity);
+        for (int container : new int[]{R.id.boxWidgetModeFull, R.id.boxWidgetModeCenter, R.id.boxWidgetModeCompact}) {
+            views.remote.setViewPadding(container, padX, padY, padX, padY);
+        }
         try {
             Bitmap bgBmp = buildWidgetBgBitmap(context, Math.max(110, effW), Math.max(100, effH),
                     bgColor, opacityPct, radiusDp, borderOn, borderColor, borderWidthDp);

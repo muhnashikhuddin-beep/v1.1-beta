@@ -18,6 +18,15 @@ public final class FalakWidgetLayoutRulesTest {
             check(Float.isFinite(size)&&size>=6f&&size<=55f,"font bounds");
             check(FalakWidgetLayoutRules.clock(mode,vertical,w,h,1.14f,2f)<=FalakWidgetLayoutRules.clock(mode,vertical,w,h,1.14f,1f),"font scale cap");
         }
+        check(FalakWidgetLayoutRules.horizontalPadding("full",330)==12,"restore full padding");
+        check(FalakWidgetLayoutRules.horizontalPadding("compact",300)==14,"restore compact padding");
+        check(FalakWidgetLayoutRules.verticalPadding("center",150)==10,"restore center padding");
+        check(FalakWidgetLayoutRules.contentWidth("full",330)==306,"no gear gutter");
+        check(!FalakWidgetLayoutRules.vertical("full","auto",270,210),"wide full stays horizontal");
+        check(FalakWidgetLayoutRules.clock("full",false,300,220,1f,1f)==34f,"normal full clock size");
+        check(FalakWidgetLayoutRules.clock("center",true,300,200,1f,1f)==48f,"normal center clock size");
+        check(FalakWidgetLayoutRules.dateScale("full",false,300,1f,1f)==1f,"normal full text size");
+        check(FalakWidgetLayoutRules.horizontalPadding("compact",110)==6,"small widget symmetric padding");
         check(!FalakWidgetLayoutRules.showDates(40,true),"short date fallback");
         check(!FalakWidgetLayoutRules.showPrayerRow(80,true),"short prayer row");
         check(FalakWidgetLayoutRules.agendaRows(80,true,true,true)==0,"no agenda overflow");

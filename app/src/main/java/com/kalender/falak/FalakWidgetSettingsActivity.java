@@ -2,6 +2,9 @@ package com.kalender.falak;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
+import android.content.ComponentName;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -36,8 +39,15 @@ public class FalakWidgetSettingsActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         id=getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
+        Intent result=new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
+        setResult(RESULT_CANCELED,result);
         AppWidgetManager mgr=AppWidgetManager.getInstance(this);
-        if(id==AppWidgetManager.INVALID_APPWIDGET_ID || mgr.getAppWidgetInfo(id)==null){finish();return;}
+        AppWidgetProviderInfo info=id==AppWidgetManager.INVALID_APPWIDGET_ID?null:mgr.getAppWidgetInfo(id);
+        if(info==null || info.provider==null || !getPackageName().equals(info.provider.getPackageName())){finish();return;}
+        ComponentName provider=info.provider;
+        if(!provider.equals(new ComponentName(this,FalakWidgetProvider.class))
+                && !provider.equals(new ComponentName(this,FalakWidgetCenterProvider.class))
+                && !provider.equals(new ComponentName(this,FalakWidgetCompactProvider.class))){finish();return;}
         mode=FalakWidgetProvider.widgetModeFor(mgr,id);
         prefs=getSharedPreferences(FalakWidgetProvider.PREFS_NAME,MODE_PRIVATE);
         JSONObject payload=null;
@@ -60,7 +70,7 @@ public class FalakWidgetSettingsActivity extends Activity {
         secondary=colorField("Warna Masehi",s.optString("secondaryText","#D6EEE5"));
         accent=colorField("Warna aksen / Hijriyah",s.optString("accentText","#FDE68A"));
         bg=colorField("Warna latar",s.optString("bgColor","#0A261E"));
-        outline=check("Garis tepi tulisan",s.optBoolean("textOutline",true));
+        outline=check("Garis tepi tulisan",s.optBoolean("textOutline",s.optInt("opacity",78)<=45));
         outlineColor=colorField("Warna garis",s.optString("outlineColor","#000000"));
         widthLabel=label("Ketebalan garis");
         outlineWidth=new SeekBar(this);outlineWidth.setMax(5);outlineWidth.setProgress(Math.max(0,Math.min(5,s.optInt("outlineStep",2))));body.addView(outlineWidth);
@@ -92,7 +102,7 @@ public class FalakWidgetSettingsActivity extends Activity {
         for(CheckBox v:new CheckBox[]{outline,shadow,divider,border,location,refresh})v.setOnCheckedChangeListener((b,c)->redraw());
         Button save=new Button(this);save.setText("Simpan");body.addView(save);save.setOnClickListener(v->save());
         Button reset=new Button(this);reset.setText("Reset widget ini");body.addView(reset);
-        reset.setOnClickListener(v->{prefs.edit().remove(FalakWidgetProvider.instanceStyleKey(id)).apply();FalakWidgetProvider.updateAllWidgetsAsync(this);finish();});
+        reset.setOnClickListener(v->{prefs.edit().remove(FalakWidgetProvider.instanceStyleKey(id)).apply();finishConfiguration();});
         redraw();
     }
     private TextView label(String s){TextView v=new TextView(this);v.setText(s);v.setTextSize(14);v.setPadding(0,dp(12),0,dp(4));body.addView(v);return v;}
@@ -124,8 +134,13 @@ public class FalakWidgetSettingsActivity extends Activity {
             o.put("textShadow",shadow.isChecked());o.put("showDivider",divider.isChecked());o.put("borderOn",border.isChecked());
             if("full".equals(mode)){o.put("prayer5Mode",prayers[prayer.getSelectedItemPosition()]);o.put("agendaMode",agendas[agenda.getSelectedItemPosition()]);o.put("showLocation",location.isChecked());o.put("showRefresh",refresh.isChecked());}
             prefs.edit().putString(FalakWidgetProvider.instanceStyleKey(id),o.toString()).apply();
-            FalakWidgetProvider.updateAllWidgetsAsync(this);finish();
+            finishConfiguration();
         }catch(Exception e){Toast.makeText(this,"Pengaturan gagal disimpan",Toast.LENGTH_SHORT).show();}
+    }
+    private void finishConfiguration(){
+        FalakWidgetProvider.updateAllWidgetsAsync(this);
+        setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));
+        finish();
     }
     private final class Preview extends View{
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);

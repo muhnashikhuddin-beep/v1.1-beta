@@ -18,10 +18,10 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:paddingLeft="8dp"
-        android:paddingRight="44dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp">
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:id="@+id/boxTopColumns"
@@ -542,10 +542,10 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingLeft="8dp"
-        android:paddingRight="44dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -606,10 +606,10 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingRight="44dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -680,16 +680,4 @@
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
-    <TextView
-        android:id="@+id/btnWidgetSettings"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_gravity="top|end"
-        android:gravity="center"
-        android:contentDescription="Pengaturan widget"
-        android:text="&#9881;"
-        android:textColor="#FFFFFF"
-        android:shadowColor="#CC000000"
-        android:shadowRadius="2"
-        android:textSize="20sp" />
 </FrameLayout>
