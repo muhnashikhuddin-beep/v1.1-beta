@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kalender Falak v1.3</title>
 <meta name="application-version" content="1.3">
-<meta name="application-build" content="104">
+<meta name="application-build" content="105">
 <style>
   :root {
     --primary: #0b3b2c;
@@ -9329,7 +9329,8 @@ window.fplusApplyTheme=function(){document.documentElement.dataset.fplusPrayerCo
 :root:not([data-fplus-theme="dark"]) {--bg:#f0f4f2;--surface:#f5f8f6;--border:#dfe7e3;--radius:14px;--radius-sm:10px;}
 #mainAppHeader.app-header{height:67px;background:var(--primary);border-bottom:3px solid var(--gold);box-shadow:none;}
 #mainAppHeader .header-title-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:3px;}
-#mainAppHeader .header-title-wrap h1{font-size:20px;line-height:1.12;font-weight:700;color:white;letter-spacing:-.45px;}
+#mainAppHeader .header-title-wrap h1{font-family:"Noto Serif",Georgia,serif;font-size:20px;line-height:1.12;font-weight:600;color:white;letter-spacing:-.45px;max-width:100%;}
+#mainAppHeader .kf-brand-accent{font:inherit;color:#f0d98e;}
 #mainAppHeader .fm-version{font-size:10px;line-height:1.1;color:#f0d98e;border:1px solid rgba(240,217,142,.55);border-radius:5px;padding:2px 6px;letter-spacing:.15px;}
 #mainAppHeader .header-clock-box{display:inline-flex;align-items:center;gap:6px;}
 #mainAppHeader .header-live-clock{font-size:17px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0;}
@@ -9890,7 +9891,7 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
 <header class="app-header" id="mainAppHeader">
   <div class="header-left-wrap">
     <div class="header-title-wrap">
-      <h1 id="headerMainTitle">Kalender Falak</h1>
+      <h1 id="headerMainTitle">Kalender <span class="kf-brand-accent">Falak</span></h1>
       <span class="fm-version">v1.3</span>
     </div>
   </div>
@@ -27849,6 +27850,15 @@ const IJTIMA_DETAIL_LABELS = {
 const KF_UPDATE_HISTORY = [
   {
     "version": "1.3",
+    "build": 105,
+    "date": "2026-12-15",
+    "changes": [
+      "Identitas header Kalender Falak: tulisan serif putih dan emas tanpa logo tambahan; tinggi header, menu dan desain build 99 tetap dipertahankan.",
+      "Perbaiki jadwal refresh tiga widget mandiri, render ulang saat pemulihan, dan watchdog berkala; fitur Adventure dan keamanan APK sebelumnya tetap tersedia."
+    ]
+  },
+  {
+    "version": "1.3",
     "build": 104,
     "date": "2026-12-15",
     "changes": [
@@ -28339,7 +28349,7 @@ function appUpdateHeaderUI() {
   if (fmPageTitle && titleEl) {
     fmPageTitle.textContent = titleEl.textContent.replace(/\s*•\s*Kalender Falak\s*$/, "");
     fmPageTitle.hidden = appActiveTab === "kalender";
-    titleEl.textContent = "Kalender Falak";
+    titleEl.innerHTML = 'Kalender <span class="kf-brand-accent">Falak</span>';
   }
   const pedBtn = document.getElementById("btnHeaderPedoman");
   if (pedBtn) {
