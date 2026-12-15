@@ -2,7 +2,7 @@ name: Build Kalender Falak APK
 
 on:
   push:
-    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator, uji-keamanan-build102, uji-adventure-build103, uji-adventure-build104, uji-widget-build105]
+    branches: [main, master, uji-rilis-v1.2-build98, revisi-alamat-kalkulator, uji-keamanan-build102, uji-adventure-build103, uji-adventure-build104, uji-widget-build105, audit-widget-adaptif-105]
   workflow_dispatch:
 
 permissions:
@@ -94,6 +94,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/widget-test"
           javac -d "$RUNNER_TEMP/widget-test" app/src/main/java/com/kalender/falak/FalakWidgetTiming.java tests/FalakWidgetTimingTest.java
           java -cp "$RUNNER_TEMP/widget-test" com.kalender.falak.FalakWidgetTimingTest
+      - name: Test adaptive widget layout
+        run: |
+          mkdir -p "$RUNNER_TEMP/widget-layout-test"
+          javac -d "$RUNNER_TEMP/widget-layout-test" app/src/main/java/com/kalender/falak/FalakWidgetLayoutRules.java tests/FalakWidgetLayoutRulesTest.java
+          java -cp "$RUNNER_TEMP/widget-layout-test" com.kalender.falak.FalakWidgetLayoutRulesTest
       - name: Build release APK
         shell: bash
         run: |
