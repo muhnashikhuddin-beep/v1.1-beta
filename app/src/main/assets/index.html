@@ -27826,6 +27826,7 @@ const FS_GROUPS = [
     {id:"ihtiyat",title:"Ihtiyat",desc:"Koreksi setiap waktu sholat",cat:"ihtiyat",parts:[0,1],summary:"ihtiyat"}]},
   {id:"agenda", title:"Agenda", desc:"Acara tahunan dan pencegahan jadwal bentrok", icon:"agenda", pages:[
     {id:"agenda",title:"Pengaturan agenda",desc:"Cegah jadwal bentrok",cat:"kalender",parts:[7]},
+    {id:"alamat",title:"API pencarian alamat",desc:"Photon, Geoapify atau Google Places",extra:"address-api"},
     {id:"tahunan",title:"Acara tahunan",desc:"Kelola haul dan acara berulang",cat:"kalender",parts:[5,6]}]},
   {id:"notifikasi", title:"Notifikasi & Alarm", desc:"Pengingat sholat, nada azan dan alarm harian", icon:"bell", pages:[
     {id:"notif",title:"Notifikasi sholat",desc:"Pengingat waktu sholat dan bilah status",cat:"alarm",parts:[0,1]},
@@ -27937,6 +27938,7 @@ function fsRender(raw) {
   if(page&&page.extra==="about") extra.innerHTML=`<p><b>Kalender Falak v1.2</b><br>Hisab Al Anwar dan Ephemeris algoritmik. Lihat pedoman untuk rincian metode dan cara penggunaan.</p><button type="button" class="cal-btn-secondary" onclick="switchTab('info')">Buka panduan</button>`;
   if(page&&["calendar","calendar-layout","calendar-markers"].includes(page.extra)) caRenderSettings(extra,page.extra);
   if(page&&["theme","autobackup","updates"].includes(page.extra)) fplusRenderExtra(extra,page.extra);
+  if(page&&page.extra==="address-api") calAgendaProviderSettings(extra);
   if(page&&page.id==="isbat"&&typeof isbatRefreshPreview==="function") isbatRefreshPreview(false);
   if(page&&page.cat==="widget"&&typeof weRenderPreview==="function") weRenderPreview();
 }
@@ -33294,6 +33296,84 @@ function calAgendaOpenMapLink(event, anchor) {
 // No records from Photon are written into this database.
 const AG_OVERTURE_ROWS = [];
 const agPlaceSearch = {timer:null, controller:null, serial:0, cache:new Map(), lastRequest:0};
+
+const AG_PROVIDER_KEY="kalender_falak_agenda_provider_device_v1";
+const AG_PROVIDERS=Object.freeze({photon:"Photon",geoapify:"Geoapify",google:"Google Places"});
+function calAgendaProviderConfig(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(AG_PROVIDER_KEY)||"{}");
+    const provider=Object.prototype.hasOwnProperty.call(AG_PROVIDERS,raw?.provider)?raw.provider:"photon";
+    const keys={geoapify:typeof raw?.keys?.geoapify==="string"?raw.keys.geoapify:"",google:typeof raw?.keys?.google==="string"?raw.keys.google:""};
+    return {provider,keys};
+  }catch(_){return {provider:"photon",keys:{geoapify:"",google:""}};}
+}
+function calAgendaProviderSettings(host){
+  const cfg=calAgendaProviderConfig();
+  host.innerHTML='<div class="fpplus-form"><label for="agApiProvider">Pencarian online</label><select id="agApiProvider"><option value="photon">Photon (default)</option><option value="geoapify">Geoapify</option><option value="google">Google Places</option></select><div id="agApiKeyWrap" hidden><label for="agApiKey">API key</label><input id="agApiKey" type="password" class="input-box" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" placeholder="Masukkan API key"></div><p id="agApiHelp"></p><button type="button" id="agApiSave" class="cal-btn-primary">Simpan</button><p id="agApiStatus" role="status" aria-live="polite"></p></div>';
+  const select=host.querySelector("#agApiProvider"),wrap=host.querySelector("#agApiKeyWrap"),key=host.querySelector("#agApiKey"),help=host.querySelector("#agApiHelp"),status=host.querySelector("#agApiStatus");
+  const draft={...cfg.keys};let current=cfg.provider;
+  select.value=current;
+  const refresh=()=>{
+    const p=select.value;wrap.hidden=p==="photon";key.value=draft[p]||"";
+    help.textContent=p==="photon"?"Tanpa API key. Data offline tetap aktif.":p==="geoapify"?"Gunakan key Geocoding API. Data offline tetap aktif. Key hanya disimpan di perangkat.":"Aktifkan Places API (New) dan billing. Pencarian online hanya saat diminta untuk menghemat kuota. Key hanya disimpan di perangkat; batasi akses API dan kuotanya.";
+  };
+  select.addEventListener("change",()=>{if(current!=="photon")draft[current]=key.value.trim();current=select.value;refresh();status.textContent="";});
+  host.querySelector("#agApiSave").onclick=()=>{
+    const p=select.value;if(p!=="photon")draft[p]=key.value.trim();
+    if(p!=="photon"&&(!draft[p]||/\s/.test(draft[p]))){status.textContent="Masukkan API key yang valid.";return;}
+    try{
+      localStorage.setItem(AG_PROVIDER_KEY,JSON.stringify({provider:p,keys:draft}));
+      calAgendaCancelPlaceSearch();agPlaceSearch.cache.clear();agPlaceSearch.lastRequest=0;
+      status.textContent="Tersimpan: "+AG_PROVIDERS[p];
+    }catch(_){status.textContent="Pengaturan tidak dapat disimpan.";}
+  };
+  refresh();
+}
+function calAgendaGooglePlaceLink(placeId,query){
+  const u=new URL("https://www.google.com/maps/search/");
+  u.searchParams.set("api","1");u.searchParams.set("query",String(query||"Lokasi"));u.searchParams.set("query_place_id",placeId);return u.href;
+}
+function calAgendaGoogleNormalize(data){
+  const result=[],seen=new Set();
+  for(const p of Array.isArray(data?.places)?data.places:[]){
+    const id=String(p?.id||""),name=String(p?.displayName?.text||p?.formattedAddress||"").trim();
+    if(!/^[A-Za-z0-9_-]{5,500}$/.test(id)||!name||seen.has(id))continue;seen.add(id);
+    result.push({name,address:String(p.formattedAddress||""),placeId:id,source:"google",attributions:Array.isArray(p.attributions)?p.attributions.map(a=>String(a?.provider||"")).filter(Boolean):[]});
+    if(result.length>=8)break;
+  }
+  return result;
+}
+function calAgendaGeoapifyNormalize(data){
+  const result=[],seen=new Set();
+  for(const f of Array.isArray(data?.features)?data.features:[]){
+    const p=f?.properties||{},coords=f?.geometry?.coordinates;
+    if(!Array.isArray(coords)||typeof coords[0]!=="number"||typeof coords[1]!=="number")continue;
+    const [lon,lat]=coords;if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;
+    const name=String(p.name||p.address_line1||p.street||p.city||p.formatted||"").trim();if(!name)continue;
+    const address=String(p.address_line2||p.formatted||"").trim();const k=calAgendaSearchNorm(name)+"|"+lat.toFixed(5)+"|"+lon.toFixed(5);if(seen.has(k))continue;seen.add(k);
+    result.push({name,address:address===name?"":address,lat:lat.toFixed(6),lon:lon.toFixed(6),source:"geoapify"});if(result.length>=8)break;
+  }
+  return result;
+}
+async function calAgendaRemotePlaces(q,cfg,signal){
+  const opts={signal,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"};
+  let url,request=opts,normalizer=calAgendaPlaceNormalize;
+  if(cfg.provider==="geoapify"){
+    url=new URL("https://api.geoapify.com/v1/geocode/search");
+    url.searchParams.set("text",q);url.searchParams.set("filter","countrycode:id");url.searchParams.set("lang","id");url.searchParams.set("limit","8");url.searchParams.set("format","geojson");url.searchParams.set("apiKey",cfg.keys.geoapify);
+    normalizer=calAgendaGeoapifyNormalize;
+  }else if(cfg.provider==="google"){
+    url=new URL("https://places.googleapis.com/v1/places:searchText");
+    request={...opts,method:"POST",headers:{"Content-Type":"application/json","X-Goog-Api-Key":cfg.keys.google,"X-Goog-FieldMask":"places.id,places.displayName,places.formattedAddress,places.attributions"},body:JSON.stringify({textQuery:q,languageCode:"id",regionCode:"ID",pageSize:8})};
+    normalizer=calAgendaGoogleNormalize;
+  }else{
+    url=new URL("https://photon.komoot.io/api/");url.searchParams.set("q",q);url.searchParams.set("limit","8");url.searchParams.set("countrycode","ID");
+  }
+  const res=await fetch(url.href,request);
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  return normalizer(await res.json());
+}
+
 function calAgendaSearchNorm(s) {
   return String(s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 }
@@ -33362,26 +33442,36 @@ function calAgendaPlaceNormalize(data) {
   }
   return result;
 }
-function calAgendaRenderPlaceResults(places, query="", online=false, unavailable=false) {
+function calAgendaRenderPlaceResults(places,query="",online=false,unavailable=false,provider=calAgendaProviderConfig().provider) {
   const list=document.getElementById("agPlaceResults");list.replaceChildren();
-  calAgendaPlaceStatus(places.length?"Pilih lokasi:":unavailable?"Pencarian online tidak tersedia.":"Tempat tidak ditemukan.");
-  for(const place of places){
+  const label=AG_PROVIDERS[provider]||"Photon";
+  calAgendaPlaceStatus(unavailable?(typeof unavailable==="string"?unavailable:"Pencarian "+label+" tidak tersedia."):places.length?"Pilih lokasi:":online?"Tempat tidak ditemukan.":"");
+  const google=places.filter(p=>p.source==="google"),others=places.filter(p=>p.source!=="google");
+  const appendPlace=place=>{
     const b=document.createElement("button");b.type="button";b.className="ag-place-result";
-    const content=document.createElement("div"),name=document.createElement("strong"),address=document.createElement("small");
-    name.textContent=place.name;address.textContent=place.address||place.lat+", "+place.lon;
-    const source=document.createElement("small");source.textContent=place.source==="history"?"Riwayat agenda":place.source==="overture"?"Overture · Offline":"OpenStreetMap · Online";source.style.opacity=".8";
-    content.append(name,address,source);b.append(calAgendaPlacePin(),content);
-    b.onclick=()=>{document.getElementById("agLocation").value=place.name+(place.address?" — "+place.address:"")+" ("+place.lat+", "+place.lon+")";calAgendaLocationChanged(false);};list.append(b);
+    const content=document.createElement("div"),name=document.createElement("strong"),address=document.createElement("small"),source=document.createElement("small");
+    name.textContent=place.name;address.textContent=place.address||(place.placeId?"":place.lat+", "+place.lon);
+    source.textContent=place.source==="history"?"Riwayat agenda":place.source==="overture"?"Overture · Offline":place.source==="google"?"Google Maps":place.source==="geoapify"?"Geoapify · Online":"Photon · Online";
+    source.style.opacity=".8";content.append(name,address,source);
+    if(place.attributions?.length){const a=document.createElement("small");a.textContent=place.attributions.join(" · ");content.append(a);}
+    b.append(calAgendaPlacePin(),content);
+    b.onclick=()=>{document.getElementById("agLocation").value=place.placeId?calAgendaGooglePlaceLink(place.placeId,query):place.name+(place.address?" — "+place.address:"")+" ("+place.lat+", "+place.lon+")";calAgendaLocationChanged(false);};list.append(b);
+  };
+  others.forEach(appendPlace);
+  if(google.length){
+    const heading=document.createElement("div");heading.className="ag-place-attribution";heading.style.cssText="border-top:1px solid var(--border);font-weight:700";heading.textContent="Google Maps";list.append(heading);
+    google.forEach(appendPlace);
   }
-  if(query && (!online || unavailable)){
-    const more=document.createElement("button");more.type="button";more.className="ag-map-btn";more.style.cssText="margin:8px;width:calc(100% - 16px);justify-content:center";more.textContent=unavailable?"Coba cari online lagi":"Cari lebih luas · OpenStreetMap";
+  if(query&&(!online||unavailable)){
+    const more=document.createElement("button");more.type="button";more.className="ag-map-btn";more.style.cssText="margin:8px;width:calc(100% - 16px);justify-content:center";more.textContent=(unavailable?"Coba lagi · ":"Cari online · ")+label;
     more.onclick=()=>{calAgendaCancelPlaceSearch();calAgendaFetchPlaces(query,agPlaceSearch.serial,true);};list.append(more);
   }
   const credit=document.createElement("div");credit.className="ag-place-attribution";
-  const addCredit=(label,url)=>{const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=label;link.onclick=e=>calAgendaOpenMapLink(e,link);credit.append(link);};
-  if(!online||places.some(p=>p.source==="overture")){credit.append("Data offline: ");addCredit("Overture Maps","https://docs.overturemaps.org/attribution/");credit.append(" · ");addCredit("CDLA 2.0","https://cdla.dev/permissive-2-0/");}
-  if(online){if(credit.childNodes.length)credit.append(" | ");addCredit("© OpenStreetMap contributors","https://www.openstreetmap.org/copyright");credit.append(" · Photon");}
-  if(places.length||query){list.append(credit);list.hidden=false;}else list.hidden=true;
+  const addCredit=(name,url)=>{const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=name;link.onclick=e=>calAgendaOpenMapLink(e,link);credit.append(link);};
+  if(places.some(p=>p.source==="overture")){credit.append("Data offline: ");addCredit("Overture Maps","https://docs.overturemaps.org/attribution/");credit.append(" · ");addCredit("CDLA 2.0","https://cdla.dev/permissive-2-0/");}
+  if(online&&provider!=="google"){if(credit.childNodes.length)credit.append(" | ");addCredit("© OpenStreetMap contributors","https://www.openstreetmap.org/copyright");credit.append(" · ");if(provider==="geoapify")addCredit("Geoapify","https://www.geoapify.com/");else credit.append("Photon");}
+  if(credit.childNodes.length)list.append(credit);
+  list.hidden=!(places.length||query&&(!online||unavailable));
 }
 
 const agNativePlacePending=new Map();
@@ -33401,51 +33491,56 @@ function calAgendaNativePlaces(q,serial){
   });
 }
 
-async function calAgendaFetchPlaces(q, serial, forceOnline=false) {
-  if(serial!==agPlaceSearch.serial||!document.getElementById("agendaModal").classList.contains("show"))return;
-  const history=calAgendaLocalPlaces(q);
-  let stored=[];
+async function calAgendaFetchPlaces(q,serial,forceOnline=false){
+  const active=()=>serial===agPlaceSearch.serial&&document.getElementById("agendaModal")?.classList.contains("show");
+  if(!active())return;
+  const cfg=calAgendaProviderConfig(),provider=cfg.provider;
+  const history=calAgendaLocalPlaces(q);let stored=[];
+  if(history.length)calAgendaRenderPlaceResults(history,q,false,false,provider);
   if(window.AndroidWidgetBridge&&typeof window.AndroidWidgetBridge.searchAgendaPlaces==="function"){
-    calAgendaPlaceStatus("Mencari…");
-    stored=await calAgendaNativePlaces(q,serial);
+    calAgendaPlaceStatus("Mencari offline…");stored=await calAgendaNativePlaces(q,serial);
   }
-  if(serial!==agPlaceSearch.serial||!document.getElementById("agendaModal").classList.contains("show"))return;
-  const local=[],localSeen=new Set();
+  if(!active())return;
+  const local=[],seenLocal=new Set();
   for(const p of [...history,...stored]){
     if(!p||!p.name||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))continue;
-    const key=calAgendaSearchNorm(p.name)+"|"+Number(p.lat).toFixed(4)+"|"+Number(p.lon).toFixed(4);
-    if(localSeen.has(key))continue;localSeen.add(key);local.push(p);if(local.length>=12)break;
+    const k=calAgendaSearchNorm(p.name)+"|"+Number(p.lat).toFixed(4)+"|"+Number(p.lon).toFixed(4);
+    if(seenLocal.has(k))continue;seenLocal.add(k);local.push(p);if(local.length>=12)break;
   }
-  if(local.length&&!forceOnline){calAgendaRenderPlaceResults(local,q,false);return;}
-  const key=calAgendaSearchNorm(q);
+  calAgendaRenderPlaceResults(local,q,false,false,provider);
+  if(provider==="google"&&!forceOnline)return;
+  if(provider!=="photon"&&!cfg.keys[provider]){calAgendaRenderPlaceResults(local,q,false,"Isi API key di Pengaturan → Agenda.",provider);return;}
+  const key=provider+"|"+calAgendaSearchNorm(q);
   const showOnline=(remote,unavailable=false)=>{
-    const seen=new Set(), merged=[];
-    // Keep local results available, but reserve space for remote search results.
+    if(!active())return;
+    if(provider==="google"){calAgendaRenderPlaceResults([...local,...remote],q,true,unavailable,provider);return;}
+    const seen=new Set(),merged=[];
     for(const p of [...local.slice(0,4),...remote,...local.slice(4)]){
       const k=calAgendaSearchNorm(p.name)+"|"+Number(p.lat).toFixed(4)+"|"+Number(p.lon).toFixed(4);if(seen.has(k))continue;seen.add(k);merged.push(p);if(merged.length>=12)break;
     }
-    calAgendaRenderPlaceResults(merged,q,true,unavailable);
+    calAgendaRenderPlaceResults(merged,q,true,unavailable,provider);
   };
-  if(agPlaceSearch.cache.has(key)){showOnline(agPlaceSearch.cache.get(key));return;}
+  if(!forceOnline&&provider!=="google"&&agPlaceSearch.cache.has(key)){showOnline(agPlaceSearch.cache.get(key));return;}
   const wait=Math.max(0,1400-(Date.now()-agPlaceSearch.lastRequest));
-  if(wait){await new Promise(resolve=>setTimeout(resolve,wait));if(serial!==agPlaceSearch.serial)return;}
-  calAgendaPlaceStatus("Mencari…");
+  if(wait){await new Promise(resolve=>setTimeout(resolve,wait));if(!active())return;}
+  calAgendaPlaceStatus("Mencari · "+AG_PROVIDERS[provider]+"…");
   const controller=new AbortController();agPlaceSearch.controller=controller;agPlaceSearch.lastRequest=Date.now();
   const timeout=setTimeout(()=>controller.abort(),10000);
   try{
-    const url=new URL("https://photon.komoot.io/api/");url.searchParams.set("q",q);url.searchParams.set("limit","8");url.searchParams.set("countrycode","ID");
-    // Only the typed query is sent. No agenda titles, notes, account data, GPS or markaz coordinates.
-    const res=await fetch(url.href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
-    if(!res.ok)throw new Error("HTTP "+res.status);
-    const remote=calAgendaPlaceNormalize(await res.json());
-    if(serial!==agPlaceSearch.serial)return;
-    if(agPlaceSearch.cache.size>=30)agPlaceSearch.cache.delete(agPlaceSearch.cache.keys().next().value);
-    agPlaceSearch.cache.set(key,remote);showOnline(remote);
-  }catch(e){if(serial===agPlaceSearch.serial)showOnline([],true);}
-  finally{clearTimeout(timeout);if(agPlaceSearch.controller===controller)agPlaceSearch.controller=null;}
+    const remote=await calAgendaRemotePlaces(q,cfg,controller.signal);
+    if(!active())return;
+    if(provider!=="google"){
+      if(agPlaceSearch.cache.size>=30)agPlaceSearch.cache.delete(agPlaceSearch.cache.keys().next().value);
+      agPlaceSearch.cache.set(key,remote);
+    }
+    showOnline(remote);
+  }catch(e){
+    if(active())showOnline([],e?.message==="HTTP 401"||e?.message==="HTTP 403"?"API key atau izin API ditolak. Periksa Pengaturan.":e?.message==="HTTP 429"?"Kuota API atau batas permintaan tercapai. Coba lagi nanti.":true);
+  }finally{clearTimeout(timeout);if(agPlaceSearch.controller===controller)agPlaceSearch.controller=null;}
 }
+
 function calAgendaPlaceKey(e){
-  if(e.key==="Enter"){e.preventDefault();const first=document.querySelector("#agPlaceResults:not([hidden]) .ag-place-result");if(first){first.click();return;}const q=e.target.value.trim();if(q.length>=3&&!calAgendaLocationPoint(q)&&!/^https?:/i.test(q)){calAgendaCancelPlaceSearch();calAgendaFetchPlaces(q,agPlaceSearch.serial);}}
+  if(e.key==="Enter"){e.preventDefault();const first=document.querySelector("#agPlaceResults:not([hidden]) .ag-place-result");if(first){first.click();return;}const q=e.target.value.trim();if(q.length>=3&&!calAgendaLocationPoint(q)&&!/^https?:/i.test(q)){calAgendaCancelPlaceSearch();calAgendaFetchPlaces(q,agPlaceSearch.serial,true);}}
   else if(e.key==="ArrowDown"){const first=document.querySelector("#agPlaceResults:not([hidden]) .ag-place-result");if(first){e.preventDefault();first.focus();}}
   else if(e.key==="Escape"&&!document.getElementById("agPlaceResults").hidden){e.preventDefault();e.stopPropagation();calAgendaCancelPlaceSearch();}
 }
