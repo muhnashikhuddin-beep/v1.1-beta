@@ -114,6 +114,10 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         for (int i=0;i<out.length;i++) out[i]=list.get(i);
         return out;
     }
+    private static boolean hasFullWidgets(Context context, AppWidgetManager mgr) {
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FalakWidgetProvider.class));
+        return ids != null && ids.length > 0;
+    }
     private static String widgetModeFor(AppWidgetManager mgr,int id) {
         android.appwidget.AppWidgetProviderInfo info = mgr.getAppWidgetInfo(id);
         String name = info == null || info.provider == null ? "" : info.provider.getClassName();
@@ -149,6 +153,8 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         if (appWidgetIds != null) {
             runInBackground(() -> {
                 for (int id : appWidgetIds) RENDER_CACHE.remove(id);
+                updateAllWidgets(context.getApplicationContext(), false);
+                ensureBackgroundSchedules(context.getApplicationContext());
             });
         }
     }
@@ -177,8 +183,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 final PendingResult pr = goAsync();
                 runInBackground(() -> {
                     try {
-                        updateAllWidgets(appCtx, !ACTION_REFRESH.equals(action)
-                                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action));
+                        updateAllWidgets(appCtx, ACTION_TICK.equals(action));
                         ensureBackgroundSchedules(appCtx);
                         if (!ACTION_TICK.equals(action)) PrayerAlarmScheduler.scheduleNextAlarm(appCtx);
                     } catch (Throwable ignored) {
@@ -209,6 +214,11 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         updateAllWidgets(context, true);
     }
 
+    static void refreshForWatchdog(Context context) {
+        updateAllWidgets(context, false);
+        ensureBackgroundSchedules(context);
+    }
+
     private static void updateAllWidgets(Context context, boolean allowPartial) {
         try {
             if (context == null) return;
@@ -219,6 +229,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 for (int id : ids) {
                     updateAppWidgetSafe(context, mgr, id, allowPartial);
                 }
+                if (!hasFullWidgets(context, mgr)) cancelMinuteRefresh(context);
             } else {
                 RENDER_CACHE.clear();
                 cleanupSchedulesIfNoWidgets(context);
@@ -289,7 +300,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         try {
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
-            for (String action : new String[]{ACTION_TICK, ACTION_REFRESH}) {
+            for (String action : new String[]{ACTION_TICK}) {
                 Intent i = new Intent(context, FalakWidgetProvider.class).setAction(action);
                 PendingIntent pi = PendingIntent.getBroadcast(context, 1002, i,
                         PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
@@ -657,7 +668,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         scheduleExactRefreshAt(context, nextTransitionMs);
         if ("full".equals(widgetMode)) {
             scheduleMinuteRefresh(context, FalakWidgetTiming.nextRefreshEpochMs(nowEpochMs, nextPrayerEpochMs));
-        } else {
+        } else if (!hasFullWidgets(context, mgr)) {
             cancelMinuteRefresh(context);
         }
 
