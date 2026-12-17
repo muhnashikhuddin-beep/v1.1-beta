@@ -4,13 +4,20 @@
     "bali": "2026-12-15T03:50:45.201806+00:00",
     "bangka-belitung": "2026-12-15T04:33:46.706749+00:00",
     "banten": "2026-12-15T03:49:51.454948+00:00",
+    "bengkulu": "2026-12-17T01:28:52.589053+00:00",
     "di-yogyakarta": "2026-12-15T03:50:22.749136+00:00",
-    "dki-jakarta": "2026-12-15T04:29:35.431741+00:00",
+    "dki-jakarta": "2026-12-17T01:27:54.113523+00:00",
     "jambi": "2026-12-15T04:32:43.033425+00:00",
     "jawa-barat": "2026-12-15T03:47:57.008815+00:00",
     "jawa-tengah": "2026-12-15T03:45:04.268292+00:00",
     "jawa-timur": "2026-12-15T03:46:27.762212+00:00",
+    "kalimantan-barat": "2026-12-17T01:31:06.223887+00:00",
+    "kalimantan-selatan": "2026-12-17T01:32:19.395603+00:00",
+    "kalimantan-tengah": "2026-12-17T01:31:45.429819+00:00",
     "kepulauan-riau": "2026-12-15T04:32:16.853415+00:00",
+    "lampung": "2026-12-17T01:29:15.805405+00:00",
+    "nusa-tenggara-barat": "2026-12-17T01:29:50.673894+00:00",
+    "nusa-tenggara-timur": "2026-12-17T01:30:21.670606+00:00",
     "riau": "2026-12-15T04:31:43.091544+00:00",
     "sumatera-barat": "2026-12-15T04:31:09.476865+00:00",
     "sumatera-selatan": "2026-12-15T04:33:05.843288+00:00",
@@ -41,6 +48,12 @@
       "updated": "2026-12-15T03:50:22.748779+00:00",
       "version": "2026-11-18.0"
     },
+    "bengkulu": {
+      "districts": 10,
+      "locations": 10571,
+      "updated": "2026-12-17T01:29:15.804976+00:00",
+      "version": "2026-12-16.0"
+    },
     "di-yogyakarta": {
       "districts": 5,
       "locations": 70213,
@@ -49,9 +62,9 @@
     },
     "dki-jakarta": {
       "districts": 5,
-      "locations": 225541,
-      "updated": "2026-12-15T04:30:08.809066+00:00",
-      "version": "2026-11-18.0"
+      "locations": 232014,
+      "updated": "2026-12-17T01:28:52.588630+00:00",
+      "version": "2026-12-16.0"
     },
     "jambi": {
       "districts": 11,
@@ -77,11 +90,47 @@
       "updated": "2026-12-15T03:47:57.008525+00:00",
       "version": "2026-11-18.0"
     },
+    "kalimantan-barat": {
+      "districts": 14,
+      "locations": 26338,
+      "updated": "2026-12-17T01:31:45.429358+00:00",
+      "version": "2026-12-16.0"
+    },
+    "kalimantan-selatan": {
+      "districts": 13,
+      "locations": 22546,
+      "updated": "2026-12-17T01:32:53.464373+00:00",
+      "version": "2026-12-16.0"
+    },
+    "kalimantan-tengah": {
+      "districts": 14,
+      "locations": 13686,
+      "updated": "2026-12-17T01:32:19.395153+00:00",
+      "version": "2026-12-16.0"
+    },
     "kepulauan-riau": {
       "districts": 7,
       "locations": 26601,
       "updated": "2026-12-15T04:32:43.033013+00:00",
       "version": "2026-11-18.0"
+    },
+    "lampung": {
+      "districts": 15,
+      "locations": 33286,
+      "updated": "2026-12-17T01:29:50.673505+00:00",
+      "version": "2026-12-16.0"
+    },
+    "nusa-tenggara-barat": {
+      "districts": 10,
+      "locations": 33264,
+      "updated": "2026-12-17T01:30:21.670163+00:00",
+      "version": "2026-12-16.0"
+    },
+    "nusa-tenggara-timur": {
+      "districts": 22,
+      "locations": 21715,
+      "updated": "2026-12-17T01:31:06.223425+00:00",
+      "version": "2026-12-16.0"
     },
     "riau": {
       "districts": 12,
