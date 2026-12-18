@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kalender Falak v1.3</title>
 <meta name="application-version" content="1.3">
-<meta name="application-build" content="107">
+<meta name="application-build" content="108">
 <style>
   :root {
     --primary: #0b3b2c;
@@ -72,6 +72,14 @@
     gap: 10px;
     min-width: 0;
     flex: 1;
+  }
+  
+  .header-brand-logo {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
   }
   .header-title-wrap {
     min-width: 0;
@@ -9885,14 +9893,84 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
  .container.is-calc-fullscreen .kh-btn.op,.container.is-calc-fullscreen .kh-btn.eq{font-size:21px!important}
 }
 </style>
+<style id="falak-dark-mode-fix">
+/* Perbaikan kontras & warna Mode Gelap (v1.3) */
+:root[data-fplus-theme="dark"] .bottom-nav .nav-btn.nav-center:not(.active) .nav-center-orb {
+  background: var(--fplus-surface);
+  color: var(--fplus-ink-primary);
+  border-color: var(--gold);
+}
+:root[data-fplus-theme="dark"] #agendaModal .ag-place-results {
+  background: var(--fplus-surface);
+  border-color: var(--border);
+}
+:root[data-fplus-theme="dark"] #agendaModal .ag-place-clear {
+  color: var(--fplus-ink-primary);
+}
+:root[data-fplus-theme="dark"] #agendaModal .ag-scan-btn {
+  background: #1d6f54;
+  color: #ffffff;
+  border-color: #2d8a6b;
+}
+:root[data-fplus-theme="dark"] select,
+:root[data-fplus-theme="dark"] select option {
+  background-color: #1b2b25 !important;
+  color: #e6f0eb !important;
+}
+:root[data-fplus-theme="dark"] .ca-mini:not(.fill) {
+  color: var(--fplus-ink-primary);
+  border-color: var(--fplus-ink-primary-soft);
+}
+:root[data-fplus-theme="dark"] .ca-mini.dot::after {
+  background: var(--fplus-ink-primary-soft);
+}
+:root[data-fplus-theme="dark"] #fmPageMethodTag {
+  background: var(--gold);
+  color: #0b3b2c;
+}
+/* Ikon SVG data-URI di judul halaman, jadwal sholat, & gerhana agar terang di mode gelap */
+:root[data-fplus-theme="dark"] .container:has(#tab-sholat.active) #fmPageTitle::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] .container:has(#tab-natijah.active) #fmPageTitle::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z'/%3E%3Cpath d='M17 3v4m-2-2h4'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] .container:has(#tab-gerhana.active) #fmPageTitle::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='10' cy='12' r='7'/%3E%3Cpath d='M14 5a7 7 0 1 1 0 14M10 1v2m0 18v2M1 12h2m18 0h2'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] .container:has(#tab-hisabfalak.active) #fmPageTitle::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m16 8-2 6-6 2 2-6Z'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] .container:has(#tab-hisabmenu.active) #fmPageTitle::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='2.5' width='14' height='19' rx='2.5'/%3E%3Cpath d='M8 6h8M8 11h1m6 0h1M8 15h1m6 0h1M8 18h1m6 0h1'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] .container:has(#tab-pengaturan.active) #fmPageTitle::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3Ccircle fill='%23203d31' cx='9' cy='6' r='2'/%3E%3Ccircle fill='%23203d31' cx='15' cy='12' r='2'/%3E%3Ccircle fill='%23203d31' cx='10' cy='18' r='2'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] #sholatResultContainer .sholat-tile::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] #sholatResultContainer .sholat-tile:is([data-sholat-id*="subuh"],[data-sholat-id*="imsak"],[data-sholat-id*="isya"])::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] #sholatResultContainer .sholat-tile:is([data-sholat-id*="terbit"],[data-sholat-id*="thulu"],[data-sholat-id*="maghrib"],[data-sholat-id*="dhuha"])::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2391d4b6' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 18h18M6 15h12a6 6 0 0 0-12 0ZM12 3v3M4 7l2 2m14-2-2 2'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] #gerhanaListView #gerhanaSolarSection .card-head::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23e3bd69' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='15' cy='15' r='8'/%3E%3Cpath d='M15 1v3m0 22v3M1 15h3m22 0h3M5 5l2 2m16 16 2 2M5 25l2-2M23 7l2-2'/%3E%3Ccircle cx='17' cy='14' r='5.4' fill='%23203d31' stroke='none'/%3E%3C/svg%3E");
+}
+:root[data-fplus-theme="dark"] #gerhanaListView #gerhanaLunarSection .card-head::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%2391d4b6' stroke-width='1.5'%3E%3Ccircle cx='15' cy='15' r='11'/%3E%3Cpath d='M15 4a11 11 0 0 0 0 22 8 11 0 0 0 0-22Z' fill='%23e3bd69' stroke='none'/%3E%3C/svg%3E");
+}
+</style>
 </head>
 <body>
 
 <header class="app-header" id="mainAppHeader">
   <div class="header-left-wrap">
+    <img src="data:image/png;base64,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" alt="Logo CF" class="header-brand-logo">
     <div class="header-title-wrap">
       <h1 id="headerMainTitle">Kalender <span class="kf-brand-accent">Falak</span></h1>
-      <span class="fm-version">v1.3</span>
     </div>
   </div>
   <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -27847,102 +27925,7 @@ const IJTIMA_DETAIL_LABELS = {
 
 // Pengaturan bertingkat: menu utama, daftar submenu, satu formulir aktif.
 // Keep the newest entry synchronized with app/build.gradle; CI validates this list.
-const KF_UPDATE_HISTORY = [
-  {"version":"1.3","build":107,"date":"2026-12-15","changes":["Hilangkan ikon pengaturan permanen pada tiga widget; pengaturan tersedia melalui menu tekan lama launcher yang mendukung.","Kembalikan jarak dan proporsi tampilan mengacu build 99, dengan ukuran adaptif, transparansi, outline dan bayangan tulisan tetap tersedia."]},
-  {"version":"1.3","build":106,"date":"2026-12-15","changes":["Widget adaptif dengan jam satu baris, pengaturan langsung per widget, outline dan bayangan tulisan."]},
-  {
-    "version": "1.3",
-    "build": 105,
-    "date": "2026-12-15",
-    "changes": [
-      "Identitas header Kalender Falak: tulisan serif putih dan emas tanpa logo tambahan; tinggi header, menu dan desain build 99 tetap dipertahankan.",
-      "Perbaiki jadwal refresh tiga widget mandiri, render ulang saat pemulihan, dan watchdog berkala; fitur Adventure dan keamanan APK sebelumnya tetap tersedia."
-    ]
-  },
-  {
-    "version": "1.3",
-    "build": 104,
-    "date": "2026-12-15",
-    "changes": [
-      "Update Adventure: perbaiki validasi database FTS4 pada SQLite Android 15; pemeriksaan SHA-256, jumlah data dan indeks pencarian tetap aktif.",
-      "Data bawaan dan paket yang sudah terpasang tetap dibaca dalam mode baca-saja."
-    ]
-  },
-  {
-    "version": "1.3",
-    "build": 103,
-    "date": "2026-12-15",
-    "changes": [
-      "Update Adventure: pemilihan kabupaten/kota lebih ringkas, tombol unduh tetap, status proses dan hasil terlihat langsung.",
-      "Pemeriksaan pembaruan APK tetap hanya metadata; pemasangan APK melalui browser."
-    ]
-  },
-  {
-    "version": "1.3",
-    "build": 102,
-    "date": "2026-12-15",
-    "changes": [
-      "Pembaruan APK manual melalui browser; hapus pengunduhan dan pemasangan APK internal.",
-      "Pemeriksaan pembaruan otomatis dan semua fitur build 100 dan 101 lainnya tetap tersedia."
-    ]
-  },
-  {
-    "version": "1.2",
-    "build": 101,
-    "date": "2026-12-15",
-    "changes": [
-      "Tambahkan menu Update Adventure untuk memeriksa, mengunduh dan memperbarui database Overture offline per daerah.",
-      "Pertahankan data bawaan Jawa Tengah dan Jawa Timur; pisahkan pembaruan data dari pembaruan APK."
-    ]
-  },
-  {
-    "version": "1.2",
-    "build": 100,
-    "date": "2026-12-15",
-    "changes": [
-      "Tambahkan riwayat pembaruan di menu Tentang, dengan nomor versi dan build.",
-      "Pemeriksaan nomor build dan unduh APK resmi langsung dari aplikasi dengan verifikasi tanda tangan.",
-      "Rapikan pengaturan API pencarian alamat dan tambahkan riwayat alamat tersimpan.",
-      "Tambahkan LocationIQ dan OpenCage sebagai pilihan API; Photon tetap default.",
-      "Hapus pilihan Overture online; database Overture offline tetap dipertahankan.",
-      "Rapikan ruang kosong pada kalkulator."
-    ]
-  },
-  {
-    "version": "1.2",
-    "build": 99,
-    "date": "2026-12-15",
-    "changes": [
-      "Perbarui ikon Kalender Falak (KF).",
-      "Tambahkan pilihan API pencarian alamat.",
-      "Pertahankan database Overture offline Jawa Tengah dan Jawa Timur."
-    ]
-  },
-  {
-    "version": "1.2",
-    "build": 97,
-    "date": "2026-12-11",
-    "changes": [
-      "Stabilkan penyegaran widget layar utama dan tampilan launcher."
-    ]
-  },
-  {
-    "version": "1.2",
-    "build": 96,
-    "date": "2026-12-11",
-    "changes": [
-      "Perbaiki hitung mundur widget dan penanganan agenda kedaluwarsa."
-    ]
-  },
-  {
-    "version": "1.2",
-    "build": 95,
-    "date": "2026-12-11",
-    "changes": [
-      "Audit format ekspor DMS dan tambahkan ekspor XLSX native."
-    ]
-  }
-];
+const KF_UPDATE_HISTORY = [{"version": "1.3", "build": 108, "date": "2026-12-18", "changes": ["Pembaruan ikon aplikasi dan logo header monogram CF tanpa bingkai (aman untuk bentuk kotak dan lingkaran).", "Menghapus badge versi v1.3 di header agar tampilan lebih bersih dan sejajar.", "Perbaikan kontras warna mode gelap pada ikon SVG, tombol pindai QR, dropdown pilihan, dan navigasi bawah."]}, {"version": "1.3", "build": 107, "date": "2026-12-15", "changes": ["Hilangkan ikon pengaturan permanen pada tiga widget; pengaturan tersedia melalui menu tekan lama launcher yang mendukung.", "Kembalikan jarak dan proporsi tampilan mengacu build 99, dengan ukuran adaptif, transparansi, outline dan bayangan tulisan tetap tersedia."]}, {"version": "1.3", "build": 106, "date": "2026-12-15", "changes": ["Widget adaptif dengan jam satu baris, pengaturan langsung per widget, outline dan bayangan tulisan."]}, {"version": "1.3", "build": 105, "date": "2026-12-15", "changes": ["Identitas header Kalender Falak: tulisan serif putih dan emas tanpa logo tambahan; tinggi header, menu dan desain build 99 tetap dipertahankan.", "Perbaiki jadwal refresh tiga widget mandiri, render ulang saat pemulihan, dan watchdog berkala; fitur Adventure dan keamanan APK sebelumnya tetap tersedia."]}, {"version": "1.3", "build": 104, "date": "2026-12-15", "changes": ["Update Adventure: perbaiki validasi database FTS4 pada SQLite Android 15; pemeriksaan SHA-256, jumlah data dan indeks pencarian tetap aktif.", "Data bawaan dan paket yang sudah terpasang tetap dibaca dalam mode baca-saja."]}, {"version": "1.3", "build": 103, "date": "2026-12-15", "changes": ["Update Adventure: pemilihan kabupaten/kota lebih ringkas, tombol unduh tetap, status proses dan hasil terlihat langsung.", "Pemeriksaan pembaruan APK tetap hanya metadata; pemasangan APK melalui browser."]}, {"version": "1.3", "build": 102, "date": "2026-12-15", "changes": ["Pembaruan APK manual melalui browser; hapus pengunduhan dan pemasangan APK internal.", "Pemeriksaan pembaruan otomatis dan semua fitur build 100 dan 101 lainnya tetap tersedia."]}, {"version": "1.2", "build": 101, "date": "2026-12-15", "changes": ["Tambahkan menu Update Adventure untuk memeriksa, mengunduh dan memperbarui database Overture offline per daerah.", "Pertahankan data bawaan Jawa Tengah dan Jawa Timur; pisahkan pembaruan data dari pembaruan APK."]}, {"version": "1.2", "build": 100, "date": "2026-12-15", "changes": ["Tambahkan riwayat pembaruan di menu Tentang, dengan nomor versi dan build.", "Pemeriksaan nomor build dan unduh APK resmi langsung dari aplikasi dengan verifikasi tanda tangan.", "Rapikan pengaturan API pencarian alamat dan tambahkan riwayat alamat tersimpan.", "Tambahkan LocationIQ dan OpenCage sebagai pilihan API; Photon tetap default.", "Hapus pilihan Overture online; database Overture offline tetap dipertahankan.", "Rapikan ruang kosong pada kalkulator."]}, {"version": "1.2", "build": 99, "date": "2026-12-15", "changes": ["Perbarui ikon Kalender Falak (KF).", "Tambahkan pilihan API pencarian alamat.", "Pertahankan database Overture offline Jawa Tengah dan Jawa Timur."]}, {"version": "1.2", "build": 97, "date": "2026-12-11", "changes": ["Stabilkan penyegaran widget layar utama dan tampilan launcher."]}, {"version": "1.2", "build": 96, "date": "2026-12-11", "changes": ["Perbaiki hitung mundur widget dan penanganan agenda kedaluwarsa."]}, {"version": "1.2", "build": 95, "date": "2026-12-11", "changes": ["Audit format ekspor DMS dan tambahkan ekspor XLSX native."]}];
 function kfRenderAbout(extra){
   const version=document.querySelector('meta[name="application-version"]')?.content||"—";
   const build=document.querySelector('meta[name="application-build"]')?.content||"—";
