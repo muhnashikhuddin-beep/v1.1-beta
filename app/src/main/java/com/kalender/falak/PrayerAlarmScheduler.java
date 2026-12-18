@@ -17,6 +17,7 @@ public class PrayerAlarmScheduler {
 
     public static final String KEY_NOTIF_CONFIG = "prayer_notif_config_json";
     public static final int REQ_PRAYER_ALARM = 4101;
+    private static final int REQ_PRAYER_SHOW = 4102;
 
     private static final String[] KEYS = {"imsak", "subuh", "dzuhur", "ashar", "maghrib", "isya"};
     private static final String[] LABELS = {"Imsak", "Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya'"};
@@ -193,16 +194,21 @@ public class PrayerAlarmScheduler {
                     context, REQ_PRAYER_ALARM, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+            Intent showIntent = new Intent(context, MainActivity.class);
+            showIntent.putExtra(FalakWidgetProvider.EXTRA_OPEN_TAB, "sholat");
+            showIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent showPi = PendingIntent.getActivity(
+                    context, REQ_PRAYER_SHOW, showIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (am.canScheduleExactAlarms()) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, bestEpochMs, pi);
+                    am.setAlarmClock(new AlarmManager.AlarmClockInfo(bestEpochMs, showPi), pi);
                 } else {
                     am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, bestEpochMs, pi);
                 }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, bestEpochMs, pi);
             } else {
-                am.setExact(AlarmManager.RTC_WAKEUP, bestEpochMs, pi);
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(bestEpochMs, showPi), pi);
             }
         } catch (Exception ignored) {
         }

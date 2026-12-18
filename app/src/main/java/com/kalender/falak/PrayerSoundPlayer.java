@@ -7,6 +7,7 @@ import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.OpenableColumns;
@@ -30,6 +31,7 @@ public class PrayerSoundPlayer {
     private static final AtomicInteger PLAY_GEN = new AtomicInteger(0);
     private static final ExecutorService AUDIO_EXEC = Executors.newSingleThreadExecutor();
     private static MediaPlayer activePlayer = null;
+    private static Runnable activeOnFinished = null;
 
     public static File getSoundsDir(Context context) {
         File dir = new File(context.getFilesDir(), SOUNDS_DIR);
@@ -132,16 +134,28 @@ public class PrayerSoundPlayer {
         }
     }
 
+    private static void runCallbackSafe(Runnable cb) {
+        if (cb == null) return;
+        try {
+            cb.run();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void stop() {
         PLAY_GEN.incrementAndGet();
         final MediaPlayer old;
+        final Runnable oldCb;
         synchronized (PLAYER_LOCK) {
             old = activePlayer;
             activePlayer = null;
+            oldCb = activeOnFinished;
+            activeOnFinished = null;
         }
         if (old != null) {
             AUDIO_EXEC.execute(() -> releasePlayerSafe(old));
         }
+        runCallbackSafe(oldCb);
     }
 
     private static void vibrateBrief(Context context) {
@@ -158,15 +172,26 @@ public class PrayerSoundPlayer {
     }
 
     public static void playTone(Context context, String toneId, boolean isPreview) {
-        if (context == null) return;
+        playTone(context, toneId, isPreview, null);
+    }
+
+    public static void playTone(Context context, String toneId, boolean isPreview, Runnable onFinished) {
+        if (context == null) {
+            runCallbackSafe(onFinished);
+            return;
+        }
         final Context appCtx = context.getApplicationContext();
         final int myGen = PLAY_GEN.incrementAndGet();
 
         final MediaPlayer prev;
+        final Runnable prevCb;
         synchronized (PLAYER_LOCK) {
             prev = activePlayer;
             activePlayer = null;
+            prevCb = activeOnFinished;
+            activeOnFinished = onFinished;
         }
+        runCallbackSafe(prevCb);
 
         AUDIO_EXEC.execute(() -> {
             if (prev != null) {
@@ -176,12 +201,14 @@ public class PrayerSoundPlayer {
 
             if ("silent".equals(toneId)) {
                 if (!isPreview) vibrateBrief(appCtx);
+                finishIfCurrent(myGen);
                 return;
             }
 
             MediaPlayer mp = null;
             try {
                 mp = new MediaPlayer();
+                mp.setWakeMode(appCtx, PowerManager.PARTIAL_WAKE_LOCK);
                 AudioAttributes attrs = new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -222,6 +249,7 @@ public class PrayerSoundPlayer {
                 if (!sourceSet) {
                     releasePlayerSafe(mp);
                     if (!isPreview) vibrateBrief(appCtx);
+                    finishIfCurrent(myGen);
                     return;
                 }
 
@@ -266,7 +294,19 @@ public class PrayerSoundPlayer {
                     if (activePlayer == mp) activePlayer = null;
                 }
                 if (!isPreview) vibrateBrief(appCtx);
+                finishIfCurrent(myGen);
             }
         });
+    }
+
+    private static void finishIfCurrent(int myGen) {
+        if (PLAY_GEN.get() != myGen) return;
+        final Runnable cb;
+        synchronized (PLAYER_LOCK) {
+            if (PLAY_GEN.get() != myGen) return;
+            cb = activeOnFinished;
+            activeOnFinished = null;
+        }
+        runCallbackSafe(cb);
     }
 }
