@@ -544,60 +544,89 @@
         android:orientation="vertical"
         android:paddingLeft="14dp"
         android:paddingRight="14dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:visibility="gone">
 
+        <FrameLayout android:id="@+id/tvCenterTopDate_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="1dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvCenterTopDate_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ahad Lg, 10 Raj '48" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvCenterTopDate_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ahad Lg, 10 Raj '48" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterTopDate_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ahad Lg, 10 Raj '48" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterTopDate_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ahad Lg, 10 Raj '48" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterTopDate_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ahad Lg, 10 Raj '48" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterTopDate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ahad Lg, 10 Raj '48" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
         <LinearLayout
+            android:id="@+id/boxCenterClockH"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:gravity="bottom"
+            android:orientation="horizontal">
 
-            <FrameLayout android:id="@+id/tcModeCenter_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
-                <TextClock android:id="@+id/tcModeCenter_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
-                <TextClock android:id="@+id/tcModeCenter_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextClock android:id="@+id/tcModeCenter_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextClock android:id="@+id/tcModeCenter_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextClock android:id="@+id/tcModeCenter_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextClock android:id="@+id/tcModeCenter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#FFFFFF" />
-            </FrameLayout>
+            <FrameLayout android:id="@+id/tcCenterHourH_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextClock android:id="@+id/tcCenterHourH_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextClock android:id="@+id/tcCenterHourH_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourH_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourH_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourH_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourH" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
 
-            <FrameLayout android:id="@+id/tvModeCenterZone_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:clipChildren="false" android:clipToPadding="false">
-                <TextView android:id="@+id/tvModeCenterZone_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:text="WIB" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
-                <TextView android:id="@+id/tvModeCenterZone_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:text="WIB" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterZone_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:text="WIB" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterZone_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:text="WIB" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterZone_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:text="WIB" android:textSize="11sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterZone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:text="WIB" android:textSize="11sp" android:textStyle="bold" android:textColor="#FDE68A" />
-            </FrameLayout>
+            <FrameLayout android:id="@+id/tvCenterColonH_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:layout_marginBottom="3dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvCenterColonH_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="44sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvCenterColonH_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="44sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterColonH_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="44sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterColonH_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="44sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterColonH_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="44sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterColonH" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="44sp" android:textStyle="normal" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+            <FrameLayout android:id="@+id/tcCenterMinH_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextClock android:id="@+id/tcCenterMinH_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextClock android:id="@+id/tcCenterMinH_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinH_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinH_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinH_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinH" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="52sp" android:textStyle="normal" android:textColor="#FFFFFF"/>
+</FrameLayout>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/vModeCenterDiv"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="6dp"
-            android:background="#60EAC676" />
+        <LinearLayout
+            android:id="@+id/boxCenterClockV"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone">
 
-        <FrameLayout android:id="@+id/tvModeCenterMasehi_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
-                <TextView android:id="@+id/tvModeCenterMasehi_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Senin Pon, 7 Des 2026" android:textSize="13sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
-                <TextView android:id="@+id/tvModeCenterMasehi_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Senin Pon, 7 Des 2026" android:textSize="13sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterMasehi_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Senin Pon, 7 Des 2026" android:textSize="13sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterMasehi_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Senin Pon, 7 Des 2026" android:textSize="13sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterMasehi_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Senin Pon, 7 Des 2026" android:textSize="13sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterMasehi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Senin Pon, 7 Des 2026" android:textSize="13sp" android:textStyle="bold" android:textColor="#EBF8F3" />
-            </FrameLayout>
+            <FrameLayout android:id="@+id/tcCenterHourV_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextClock android:id="@+id/tcCenterHourV_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextClock android:id="@+id/tcCenterHourV_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourV_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourV_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourV_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterHourV" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
 
-        <FrameLayout android:id="@+id/tvModeCenterHijri_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:clipChildren="false" android:clipToPadding="false">
-                <TextView android:id="@+id/tvModeCenterHijri_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="27 Jumadil Akhirah 1448 H" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
-                <TextView android:id="@+id/tvModeCenterHijri_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="27 Jumadil Akhirah 1448 H" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterHijri_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="27 Jumadil Akhirah 1448 H" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterHijri_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="27 Jumadil Akhirah 1448 H" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterHijri_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="27 Jumadil Akhirah 1448 H" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
-                <TextView android:id="@+id/tvModeCenterHijri" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="27 Jumadil Akhirah 1448 H" android:textSize="12sp" android:textStyle="bold" android:textColor="#FDE68A" />
-            </FrameLayout>
+            <FrameLayout android:id="@+id/tcCenterMinV_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextClock android:id="@+id/tcCenterMinV_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextClock android:id="@+id/tcCenterMinV_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinV_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinV_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinV_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcCenterMinV" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="54sp" android:textStyle="normal" android:textColor="#FFFFFF"/>
+</FrameLayout>
+        </LinearLayout>
+
+        <FrameLayout android:id="@+id/tvCenterLoc_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvCenterLoc_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Sarang" android:textSize="11sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvCenterLoc_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Sarang" android:textSize="11sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterLoc_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Sarang" android:textSize="11sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterLoc_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Sarang" android:textSize="11sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterLoc_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Sarang" android:textSize="11sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCenterLoc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Sarang" android:textSize="11sp" android:textColor="#FFFFFF"/>
+</FrameLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -680,4 +709,158 @@
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/boxWidgetModeAesthetic"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/boxAesLeft"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.32"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="bottom|center_horizontal"
+                android:orientation="horizontal">
+
+                <FrameLayout android:id="@+id/tcAesHour_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextClock android:id="@+id/tcAesHour_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextClock android:id="@+id/tcAesHour_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesHour_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesHour_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesHour_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesHour" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="HH" android:format24Hour="HH" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+                <FrameLayout android:id="@+id/tvAesColon_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:layout_marginBottom="3dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesColon_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="42sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesColon_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="42sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesColon_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="42sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesColon_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="42sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesColon_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="42sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesColon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=":" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="42sp" android:textStyle="normal" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+                <FrameLayout android:id="@+id/tcAesMin_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextClock android:id="@+id/tcAesMin_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextClock android:id="@+id/tcAesMin_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesMin_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesMin_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesMin_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="normal" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextClock android:id="@+id/tcAesMin" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="serif" android:includeFontPadding="false" android:singleLine="true" android:maxLines="1" android:textSize="48sp" android:textStyle="normal" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+                <FrameLayout android:id="@+id/tvAesZone_frame" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:layout_marginBottom="5dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesZone_sh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WIS" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesZone_ol0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WIS" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesZone_ol1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WIS" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesZone_ol2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WIS" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesZone_ol3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WIS" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesZone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WIS" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+            </LinearLayout>
+
+            <FrameLayout android:id="@+id/tvAesMeta_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesMeta_sh" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:text="Ahad Legi, 10 Rajab 1448 H • Sarang" android:textSize="10.5sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesMeta_ol0" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:text="Ahad Legi, 10 Rajab 1448 H • Sarang" android:textSize="10.5sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesMeta_ol1" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:text="Ahad Legi, 10 Rajab 1448 H • Sarang" android:textSize="10.5sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesMeta_ol2" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:text="Ahad Legi, 10 Rajab 1448 H • Sarang" android:textSize="10.5sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesMeta_ol3" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:text="Ahad Legi, 10 Rajab 1448 H • Sarang" android:textSize="10.5sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesMeta" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:ellipsize="end" android:maxLines="1" android:text="Ahad Legi, 10 Rajab 1448 H • Sarang" android:textSize="10.5sp" android:textColor="#FFFFFF"/>
+</FrameLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/vAesDiv"
+            android:layout_width="1.5dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:background="#80EAC676" />
+
+        <LinearLayout
+            android:id="@+id/boxAesRight"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/boxAesPrayer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <FrameLayout android:id="@+id/tvAesPrayerLbl_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesPrayerLbl_sh" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="SHOLAT BERIKUTNYA" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesPrayerLbl_ol0" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="SHOLAT BERIKUTNYA" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerLbl_ol1" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="SHOLAT BERIKUTNYA" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerLbl_ol2" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="SHOLAT BERIKUTNYA" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerLbl_ol3" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="SHOLAT BERIKUTNYA" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerLbl" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="SHOLAT BERIKUTNYA" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+                <FrameLayout android:id="@+id/tvAesPrayerVal_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesPrayerVal_sh" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ashar 14:51 • -02:30" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesPrayerVal_ol0" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ashar 14:51 • -02:30" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerVal_ol1" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ashar 14:51 • -02:30" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerVal_ol2" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ashar 14:51 • -02:30" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerVal_ol3" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ashar 14:51 • -02:30" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesPrayerVal" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Ashar 14:51 • -02:30" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/boxAesAgenda"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical">
+
+                <FrameLayout android:id="@+id/tvAesAgendaLbl_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesAgendaLbl_sh" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="AGENDA TERDEKAT" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesAgendaLbl_ol0" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="AGENDA TERDEKAT" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaLbl_ol1" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="AGENDA TERDEKAT" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaLbl_ol2" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="AGENDA TERDEKAT" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaLbl_ol3" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="AGENDA TERDEKAT" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaLbl" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="AGENDA TERDEKAT" android:textSize="8.5sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+                <FrameLayout android:id="@+id/tvAesAgendaTitle_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesAgendaTitle_sh" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Belum ada agenda" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesAgendaTitle_ol0" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Belum ada agenda" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaTitle_ol1" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Belum ada agenda" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaTitle_ol2" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Belum ada agenda" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaTitle_ol3" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Belum ada agenda" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Belum ada agenda" android:textSize="11.5sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+</FrameLayout>
+
+                <FrameLayout android:id="@+id/tvAesAgendaSub_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:visibility="gone" android:clipChildren="false" android:clipToPadding="false">
+    <TextView android:id="@+id/tvAesAgendaSub_sh" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="" android:textSize="10sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no" android:shadowColor="#AA000000" android:shadowRadius="2" android:shadowDx="1" android:shadowDy="1"/>
+    <TextView android:id="@+id/tvAesAgendaSub_ol0" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="" android:textSize="10sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaSub_ol1" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="" android:textSize="10sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaSub_ol2" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="" android:textSize="10sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaSub_ol3" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="" android:textSize="10sp" android:textColor="#000000" android:visibility="gone" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvAesAgendaSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="" android:textSize="10sp" android:textColor="#FFFFFF"/>
+</FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
 </FrameLayout>
