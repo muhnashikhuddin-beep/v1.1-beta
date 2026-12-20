@@ -3,6 +3,7 @@ package com.kalender.falak;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
 import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.Context;
@@ -206,7 +207,8 @@ public class MainActivity extends Activity {
                     if (!isActivityAlive() || webView == null) return;
                     try {
                         webView.evaluateJavascript(
-                                "if (window.__onNativeLiveNotifChanged) { window.__onNativeLiveNotifChanged(" + finalLive + "); }"
+                                "if (window.weRefreshInstances) window.weRefreshInstances();"
+                                        + "if (window.__onNativeLiveNotifChanged) { window.__onNativeLiveNotifChanged(" + finalLive + "); }"
                                         + "if (window.__onNativeAppResumedForCalSync) { window.__onNativeAppResumedForCalSync(); }",
                                 null);
                     } catch (Throwable ignored) {
@@ -566,6 +568,39 @@ public class MainActivity extends Activity {
                 }
             } catch (Throwable ignored) {
             }
+        }
+
+        // Only exchange appearance settings. Schedule updates must never overwrite them.
+        @JavascriptInterface
+        public String widgetInstances() {
+            try {
+                AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                SharedPreferences prefs = context.getSharedPreferences(FalakWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE);
+                org.json.JSONArray list = new org.json.JSONArray();
+                for (int id : FalakWidgetProvider.allWidgetIds(context, manager)) {
+                    String mode = FalakWidgetProvider.widgetModeFor(manager, id);
+                    JSONObject style = FalakWidgetProvider.resolveWidgetStyle(prefs, null, mode, id);
+                    list.put(new JSONObject().put("id", id).put("mode", mode).put("style", style));
+                }
+                return list.toString();
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public boolean saveWidgetInstance(int id, String mode, String json) {
+            if (id <= 0 || json == null || json.length() > 8192) return false;
+            try {
+                AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                for (int installed : FalakWidgetProvider.allWidgetIds(context, manager)) {
+                    if (installed != id || !FalakWidgetProvider.widgetModeFor(manager, id).equals(mode)) continue;
+                    JSONObject style = new JSONObject(json);
+                    context.getSharedPreferences(FalakWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+                            .edit().putString(FalakWidgetProvider.instanceStyleKey(id), style.toString()).apply();
+                    FalakWidgetProvider.updateAllWidgetsAsync(context);
+                    return true;
+                }
+            } catch (Exception ignored) {}
+            return false;
         }
 
         @JavascriptInterface

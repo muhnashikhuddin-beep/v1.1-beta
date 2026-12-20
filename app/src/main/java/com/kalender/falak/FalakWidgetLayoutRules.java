@@ -47,6 +47,21 @@ final class FalakWidgetLayoutRules {
         float fit = Math.max(.65f, (float)contentWidth(mode,w) / normalWidth);
         return Math.min(scale, fit) / Math.max(1f,fontRatio);
     }
+    // Keep the date/time footer outside the title's flexible space.
+    static int compactGap(int height, float scale) {
+        int usable = height - 2 * verticalPadding("compact", height);
+        int spare = usable - Math.round(88f * scale);
+        return Math.max(2, Math.min(40, 4 + Math.round(spare * .24f)));
+    }
+    static String compactMeta(String date, String village, int height, float scale) {
+        if (date.isEmpty()) return village;
+        if (village.isEmpty()) return date;
+        return date + (height >= 105 * scale ? "\n" : " • ") + village;
+    }
+    static boolean compactSplitPrayer(int width, int height, float scale) {
+        float right = (contentWidth("compact", width) - 20f) / 2.32f;
+        return height >= 125 * scale && right < 134 * scale;
+    }
     static boolean showDates(int h, boolean vertical) { return h >= (vertical ? 76 : 48); }
     static boolean showPrayerRow(int h, boolean vertical) { return h >= (vertical ? 148 : 112); }
     static int agendaRows(int h, boolean vertical, boolean prayer, boolean meta) {

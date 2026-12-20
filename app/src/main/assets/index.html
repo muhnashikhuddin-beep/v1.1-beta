@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Kalender Falak v1.3</title>
 <meta name="application-version" content="1.3">
-<meta name="application-build" content="109">
+<meta name="application-build" content="110">
 <style>
   :root {
     --primary: #0b3b2c;
@@ -12268,6 +12268,10 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
           </div>
           <div class="we-type-note" id="weTypeHint"><b>Tiga widget mandiri.</b> Pilih widget yang ingin diatur. Ketiganya dapat dipasang bersamaan di Android.</div>
 
+          <div class="form-group" id="weInstanceBox" style="display:none">
+            <label for="weInstance">Widget di layar utama</label>
+            <select id="weInstance" onchange="weChooseInstance(Number(this.value))"></select>
+          </div>
           <!-- 1. Pratinjau Langsung -->
           <div class="we-stage wp-dark" id="wePreviewStage">
             <div class="we-wp-pills">
@@ -12414,14 +12418,27 @@ function isFalakWideLayout() { return window.matchMedia("(min-width: 768px), (or
               <span class="hint">Aktif / nonaktifkan bagian widget</span>
             </div>
             <div class="form-stack" style="gap:9px;">
-              <div class="form-group we-full-only">
-                <label for="weLayoutStyle">Gaya Susunan Atas</label>
+              <div class="form-group">
+                <label for="weLayoutStyle">Tata letak jam</label>
                 <select id="weLayoutStyle" onchange="weOnInputChange()">
-                  <option value="columns" selected>Dua Kolom (Jam Kiri, Sholat Kanan)</option>
-                  <option value="centered">Rata Tengah Minimalis</option>
+                  <option value="auto">Otomatis</option>
+                  <option value="horizontal">Horizontal (sejajar)</option>
+                  <option value="vertical">Vertikal (atas-bawah)</option>
                 </select>
               </div>
-
+              <div class="form-group" id="weAlignmentBox">
+                <label for="weAlign">Perataan jam</label>
+                <select id="weAlign" onchange="weOnInputChange()">
+                  <option value="center">Tengah</option><option value="left">Kiri</option><option value="right">Kanan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label><input id="weOutline" type="checkbox" onchange="weOnInputChange()"> Garis tepi tulisan</label>
+                <label for="weOutlineColor">Warna garis</label>
+                <input id="weOutlineColor" type="color" oninput="weOnInputChange()">
+                <label for="weOutlineStep">Ketebalan garis</label>
+                <input id="weOutlineStep" type="range" min="0" max="5" oninput="weOnInputChange()">
+              </div>
               <div class="form-group">
                 <label for="weDateFormat">Format Tanggal</label>
                 <select id="weDateFormat" onchange="weOnInputChange()">
@@ -27925,7 +27942,7 @@ const IJTIMA_DETAIL_LABELS = {
 
 // Pengaturan bertingkat: menu utama, daftar submenu, satu formulir aktif.
 // Keep the newest entry synchronized with app/build.gradle; CI validates this list.
-const KF_UPDATE_HISTORY = [{"version": "1.3", "build": 109, "date": "2026-12-19", "changes": ["Perbaikan pemutaran adzan Subuh saat aplikasi di latar belakang."]}, {"version": "1.3", "build": 108, "date": "2026-12-18", "changes": ["Pembaruan ikon aplikasi dan logo header monogram CF tanpa bingkai (aman untuk bentuk kotak dan lingkaran).", "Menghapus badge versi v1.3 di header agar tampilan lebih bersih dan sejajar.", "Perbaikan kontras warna mode gelap pada ikon SVG, tombol pindai QR, dropdown pilihan, dan navigasi bawah."]}, {"version": "1.3", "build": 107, "date": "2026-12-15", "changes": ["Hilangkan ikon pengaturan permanen pada tiga widget; pengaturan tersedia melalui menu tekan lama launcher yang mendukung.", "Kembalikan jarak dan proporsi tampilan mengacu build 99, dengan ukuran adaptif, transparansi, outline dan bayangan tulisan tetap tersedia."]}, {"version": "1.3", "build": 106, "date": "2026-12-15", "changes": ["Widget adaptif dengan jam satu baris, pengaturan langsung per widget, outline dan bayangan tulisan."]}, {"version": "1.3", "build": 105, "date": "2026-12-15", "changes": ["Identitas header Kalender Falak: tulisan serif putih dan emas tanpa logo tambahan; tinggi header, menu dan desain build 99 tetap dipertahankan.", "Perbaiki jadwal refresh tiga widget mandiri, render ulang saat pemulihan, dan watchdog berkala; fitur Adventure dan keamanan APK sebelumnya tetap tersedia."]}, {"version": "1.3", "build": 104, "date": "2026-12-15", "changes": ["Update Adventure: perbaiki validasi database FTS4 pada SQLite Android 15; pemeriksaan SHA-256, jumlah data dan indeks pencarian tetap aktif.", "Data bawaan dan paket yang sudah terpasang tetap dibaca dalam mode baca-saja."]}, {"version": "1.3", "build": 103, "date": "2026-12-15", "changes": ["Update Adventure: pemilihan kabupaten/kota lebih ringkas, tombol unduh tetap, status proses dan hasil terlihat langsung.", "Pemeriksaan pembaruan APK tetap hanya metadata; pemasangan APK melalui browser."]}, {"version": "1.3", "build": 102, "date": "2026-12-15", "changes": ["Pembaruan APK manual melalui browser; hapus pengunduhan dan pemasangan APK internal.", "Pemeriksaan pembaruan otomatis dan semua fitur build 100 dan 101 lainnya tetap tersedia."]}, {"version": "1.2", "build": 101, "date": "2026-12-15", "changes": ["Tambahkan menu Update Adventure untuk memeriksa, mengunduh dan memperbarui database Overture offline per daerah.", "Pertahankan data bawaan Jawa Tengah dan Jawa Timur; pisahkan pembaruan data dari pembaruan APK."]}, {"version": "1.2", "build": 100, "date": "2026-12-15", "changes": ["Tambahkan riwayat pembaruan di menu Tentang, dengan nomor versi dan build.", "Pemeriksaan nomor build dan unduh APK resmi langsung dari aplikasi dengan verifikasi tanda tangan.", "Rapikan pengaturan API pencarian alamat dan tambahkan riwayat alamat tersimpan.", "Tambahkan LocationIQ dan OpenCage sebagai pilihan API; Photon tetap default.", "Hapus pilihan Overture online; database Overture offline tetap dipertahankan.", "Rapikan ruang kosong pada kalkulator."]}, {"version": "1.2", "build": 99, "date": "2026-12-15", "changes": ["Perbarui ikon Kalender Falak (KF).", "Tambahkan pilihan API pencarian alamat.", "Pertahankan database Overture offline Jawa Tengah dan Jawa Timur."]}, {"version": "1.2", "build": 97, "date": "2026-12-11", "changes": ["Stabilkan penyegaran widget layar utama dan tampilan launcher."]}, {"version": "1.2", "build": 96, "date": "2026-12-11", "changes": ["Perbaiki hitung mundur widget dan penanganan agenda kedaluwarsa."]}, {"version": "1.2", "build": 95, "date": "2026-12-11", "changes": ["Audit format ekspor DMS dan tambahkan ekspor XLSX native."]}];
+const KF_UPDATE_HISTORY = [{"version": "1.3", "build": 110, "date": "2026-12-20", "changes": ["Pengaturan aplikasi dan layar utama tersinkron untuk setiap widget.", "Jarak sholat dan agenda mengikuti tinggi widget Jam Ringkas. Judul agenda dan lokasi dapat turun baris."]}, {"version": "1.3", "build": 109, "date": "2026-12-19", "changes": ["Perbaikan pemutaran adzan Subuh saat aplikasi di latar belakang."]}, {"version": "1.3", "build": 108, "date": "2026-12-18", "changes": ["Pembaruan ikon aplikasi dan logo header monogram CF tanpa bingkai (aman untuk bentuk kotak dan lingkaran).", "Menghapus badge versi v1.3 di header agar tampilan lebih bersih dan sejajar.", "Perbaikan kontras warna mode gelap pada ikon SVG, tombol pindai QR, dropdown pilihan, dan navigasi bawah."]}, {"version": "1.3", "build": 107, "date": "2026-12-15", "changes": ["Hilangkan ikon pengaturan permanen pada tiga widget; pengaturan tersedia melalui menu tekan lama launcher yang mendukung.", "Kembalikan jarak dan proporsi tampilan mengacu build 99, dengan ukuran adaptif, transparansi, outline dan bayangan tulisan tetap tersedia."]}, {"version": "1.3", "build": 106, "date": "2026-12-15", "changes": ["Widget adaptif dengan jam satu baris, pengaturan langsung per widget, outline dan bayangan tulisan."]}, {"version": "1.3", "build": 105, "date": "2026-12-15", "changes": ["Identitas header Kalender Falak: tulisan serif putih dan emas tanpa logo tambahan; tinggi header, menu dan desain build 99 tetap dipertahankan.", "Perbaiki jadwal refresh tiga widget mandiri, render ulang saat pemulihan, dan watchdog berkala; fitur Adventure dan keamanan APK sebelumnya tetap tersedia."]}, {"version": "1.3", "build": 104, "date": "2026-12-15", "changes": ["Update Adventure: perbaiki validasi database FTS4 pada SQLite Android 15; pemeriksaan SHA-256, jumlah data dan indeks pencarian tetap aktif.", "Data bawaan dan paket yang sudah terpasang tetap dibaca dalam mode baca-saja."]}, {"version": "1.3", "build": 103, "date": "2026-12-15", "changes": ["Update Adventure: pemilihan kabupaten/kota lebih ringkas, tombol unduh tetap, status proses dan hasil terlihat langsung.", "Pemeriksaan pembaruan APK tetap hanya metadata; pemasangan APK melalui browser."]}, {"version": "1.3", "build": 102, "date": "2026-12-15", "changes": ["Pembaruan APK manual melalui browser; hapus pengunduhan dan pemasangan APK internal.", "Pemeriksaan pembaruan otomatis dan semua fitur build 100 dan 101 lainnya tetap tersedia."]}, {"version": "1.2", "build": 101, "date": "2026-12-15", "changes": ["Tambahkan menu Update Adventure untuk memeriksa, mengunduh dan memperbarui database Overture offline per daerah.", "Pertahankan data bawaan Jawa Tengah dan Jawa Timur; pisahkan pembaruan data dari pembaruan APK."]}, {"version": "1.2", "build": 100, "date": "2026-12-15", "changes": ["Tambahkan riwayat pembaruan di menu Tentang, dengan nomor versi dan build.", "Pemeriksaan nomor build dan unduh APK resmi langsung dari aplikasi dengan verifikasi tanda tangan.", "Rapikan pengaturan API pencarian alamat dan tambahkan riwayat alamat tersimpan.", "Tambahkan LocationIQ dan OpenCage sebagai pilihan API; Photon tetap default.", "Hapus pilihan Overture online; database Overture offline tetap dipertahankan.", "Rapikan ruang kosong pada kalkulator."]}, {"version": "1.2", "build": 99, "date": "2026-12-15", "changes": ["Perbarui ikon Kalender Falak (KF).", "Tambahkan pilihan API pencarian alamat.", "Pertahankan database Overture offline Jawa Tengah dan Jawa Timur."]}, {"version": "1.2", "build": 97, "date": "2026-12-11", "changes": ["Stabilkan penyegaran widget layar utama dan tampilan launcher."]}, {"version": "1.2", "build": 96, "date": "2026-12-11", "changes": ["Perbaiki hitung mundur widget dan penanganan agenda kedaluwarsa."]}, {"version": "1.2", "build": 95, "date": "2026-12-11", "changes": ["Audit format ekspor DMS dan tambahkan ekspor XLSX native."]}];
 function kfRenderAbout(extra){
   const version=document.querySelector('meta[name="application-version"]')?.content||"—";
   const build=document.querySelector('meta[name="application-build"]')?.content||"—";
@@ -28062,10 +28079,10 @@ const FS_GROUPS = [
     {id:"susunan-kalender",title:"Susunan kalender",desc:"Posisi tanggal, tinggi kotak dan pasaran",extra:"calendar-layout"},
     {id:"penanda",title:"Penanda agenda & hari besar",desc:"Kotak, lingkaran, coretan, titik dan lainnya",extra:"calendar-markers"}]},
   {id:"widget", title:"Widget", desc:"Gaya, latar, teks dan susunan layar utama", icon:"widget", pages:[
-    {id:"gaya",title:"Gaya & pratinjau widget",desc:"Pilih gaya dan tema cepat",cat:"widget",parts:[0,1,2,3,7,8],summary:"widget"},
-    {id:"latar",title:"Latar & bingkai widget",desc:"Warna, transparansi dan sudut",cat:"widget",parts:[2,4,7,8]},
-    {id:"teks",title:"Tipografi widget",desc:"Ukuran, warna dan bayangan teks",cat:"widget",parts:[2,5,7,8]},
-    {id:"susunan",title:"Susunan widget",desc:"Elemen yang ditampilkan",cat:"widget",parts:[2,6,7,8]}]},
+    {id:"gaya",title:"Gaya & pratinjau widget",desc:"Pilih gaya dan tema cepat",cat:"widget",parts:[0,1,2,3,4,8,9,10],summary:"widget"},
+    {id:"latar",title:"Latar & bingkai widget",desc:"Warna, transparansi dan sudut",cat:"widget",parts:[0,1,2,3,5,10]},
+    {id:"teks",title:"Tipografi widget",desc:"Ukuran, warna dan bayangan teks",cat:"widget",parts:[0,1,2,3,6,10]},
+    {id:"susunan",title:"Susunan widget",desc:"Elemen yang ditampilkan",cat:"widget",parts:[0,1,2,3,7,10]}]},
   {id:"aplikasi", title:"Aplikasi", desc:"Panduan, versi dan reset pengaturan", icon:"info", pages:[
     {id:"tentang",title:"Tentang & riwayat pembaruan",desc:"Versi, nomor build, catatan perubahan dan panduan",extra:"about"},
     {id:"pembaruan",title:"Pembaruan aplikasi",desc:"Periksa versi terbaru",extra:"updates"},
@@ -28162,7 +28179,7 @@ function fsRender(raw) {
   if(page&&page.extra==="address-memory") calAgendaSavedAddressesSettings(extra);
   if(page&&page.extra==="adventure") kfAdventureSettings(extra);
   if(page&&page.id==="isbat"&&typeof isbatRefreshPreview==="function") isbatRefreshPreview(false);
-  if(page&&page.cat==="widget"&&typeof weRenderPreview==="function") weRenderPreview();
+  if(page&&page.cat==="widget"&&window.__weInitialized) weRefreshInstances();
 }
 function fsNavigate(path) {
   const target=fsResolve(path).path;
@@ -39268,19 +39285,69 @@ function weSaveState() {
   } catch (e) {}
 }
 
-function weSelectWidgetType(wType) {
-  if (!weStyles[wType]) wType = "full";
-  weActiveWidget = wType;
-  weState = weStyles[wType];
+// Keep the template used by scheduled updates separate from installed widgets.
+let weInstalled = [], weSelected = {}, weTarget = null;
+function weRefreshInstances() {
+  if (!window.__weInitialized) return;
+  const bridge = window.AndroidWidgetBridge;
+  if (bridge && typeof bridge.widgetInstances === "function") {
+    try {
+      const list = JSON.parse(bridge.widgetInstances());
+      if (!Array.isArray(list)) throw Error();
+      weInstalled = list;
+    } catch (_) {
+      calShowToast("Daftar widget gagal dimuat. Buka kembali pengaturan.");
+      return;
+    }
+  }
+  const items = weInstalled.filter(x => x.mode === weActiveWidget);
+  weTarget = items.find(x => x.id === weSelected[weActiveWidget]) || items[0] || null;
+  const box = document.getElementById("weInstanceBox");
+  const select = document.getElementById("weInstance");
+  if (box && select) {
+    box.style.display = items.length > 1 ? "" : "none";
+    select.innerHTML = "";
+    items.forEach(x => select.add(new Option("Widget #" + x.id, String(x.id))));
+    if (weTarget) select.value = String(weTarget.id);
+  }
+  weState = Object.assign({}, weStyles[weActiveWidget], weTarget ? weTarget.style : {});
+  if (weTarget && !weTarget.style.presetId && Object.keys(weTarget.style).length) weState.presetId = "custom";
   weSyncControlsFromState();
   weRenderPreview();
-  weSaveState();
-  updateSettingsCategorySummaries();
-  // Pemilihan tab editor tidak mengubah widget yang sudah dipasang.
 }
-
+function weChooseInstance(id) {
+  weSelected[weActiveWidget] = id;
+  weRefreshInstances();
+}
+function weSelectWidgetType(wType) {
+  weActiveWidget = WE_WIDGET_META[wType] ? wType : "full";
+  weSaveState();
+  weRefreshInstances();
+  updateSettingsCategorySummaries();
+}
+function weCommitStyle() {
+  if (weTarget) {
+    let ok = false;
+    try { ok = window.AndroidWidgetBridge.saveWidgetInstance(weTarget.id, weActiveWidget, JSON.stringify(weState)); }
+    catch (_) {}
+    if (!ok) {
+      calShowToast("Gagal menyimpan widget. Periksa widget di layar utama.");
+      weRefreshInstances();
+      return false;
+    }
+    weTarget.style = Object.assign({}, weState);
+  } else {
+    weStyles[weActiveWidget] = Object.assign({}, weState);
+    __lastWidgetPayloadSig = "";
+    if (typeof androidSyncHomeWidget === "function") androidSyncHomeWidget();
+  }
+  weSaveState();
+  weSyncControlsFromState();
+  weRenderPreview();
+  updateSettingsCategorySummaries();
+  return true;
+}
 function weSyncControlsFromState() {
-  weState = weStyles[weActiveWidget] || weStyles.full;
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
 
@@ -39291,7 +39358,7 @@ function weSyncControlsFromState() {
   const meta = WE_WIDGET_META[weActiveWidget] || WE_WIDGET_META.full;
   const hintEl = document.getElementById("weTypeHint");
   if (hintEl) {
-    hintEl.innerHTML = `<b>Atur ${meta.shortName}</b> &bull; ${meta.desc}<br>Perubahan hanya berlaku untuk jenis widget ini.`;
+    hintEl.innerHTML = `<b>Atur ${meta.shortName}</b> &bull; ${meta.desc}<br>${weTarget ? "Mengatur widget #" + weTarget.id : "Pengaturan awal untuk widget baru."}`;
   }
   const pinBtn = document.getElementById("wePinWidgetBtn");
   if (pinBtn) pinBtn.textContent = `Pasang Widget ${meta.shortName}`;
@@ -39313,7 +39380,14 @@ function weSyncControlsFromState() {
   setVal("weAccentText", weState.accentText);
   setVal("weSecondaryText", weState.secondaryText);
   setChk("weTextShadow", weState.textShadow);
-  setVal("weLayoutStyle", weState.layoutStyle);
+  setVal("weLayoutStyle", weState.layoutStyle === "columns" ? "auto" : weState.layoutStyle === "centered" ? "vertical" : weState.layoutStyle);
+  setVal("weAlign", weState.textAlign || "center");
+  document.getElementById("weAlignmentBox").style.display = weActiveWidget === "center" ? "" : "none";
+  const locationBox = document.getElementById("weShowLocation").closest(".cal-toggle-row");
+  if (locationBox) locationBox.style.display = "";
+  setChk("weOutline", weState.textOutline ?? (weState.opacity <= 45));
+  setVal("weOutlineColor", weState.outlineColor || "#000000");
+  setVal("weOutlineStep", weState.outlineStep ?? 2);
   setVal("weDateFormat", weState.dateFormat);
   setChk("weShowLocation", weState.showLocation);
   setVal("wePrayer5Mode", weState.prayer5Mode);
@@ -39349,14 +39423,8 @@ function weSetWallpaper(mode) {
 function weApplyPreset(presetKey) {
   const p = WE_PRESETS[presetKey];
   if (!p) return;
-  weStyles[weActiveWidget] = Object.assign({}, p);
-  weState = weStyles[weActiveWidget];
-  weSyncControlsFromState();
-  weRenderPreview();
-  weSaveState();
-  updateSettingsCategorySummaries();
-  __lastWidgetPayloadSig = "";
-  if (typeof androidSyncHomeWidget === "function") androidSyncHomeWidget();
+  weState = Object.assign({}, p);
+  if (!weCommitStyle()) return;
   const meta = WE_WIDGET_META[weActiveWidget] || WE_WIDGET_META.full;
   calShowToast(`Tema ${meta.shortName}: ${p.presetLabel}`);
 }
@@ -39382,7 +39450,6 @@ function weOnInputChange() {
   const getVal = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
   const getChk = (id, def) => { const el = document.getElementById(id); return el ? !!el.checked : def; };
 
-  weState = weStyles[weActiveWidget] || weStyles.full;
   weState.presetId = "custom";
   weState.presetLabel = "Kustom";
   weState.bgColor = getVal("weBgColor", "#0A261E");
@@ -39398,7 +39465,11 @@ function weOnInputChange() {
   weState.accentText = getVal("weAccentText", "#FDE68A");
   weState.secondaryText = getVal("weSecondaryText", "#D6EEE5");
   weState.textShadow = getChk("weTextShadow", true);
-  weState.layoutStyle = getVal("weLayoutStyle", "columns");
+  weState.layoutStyle = getVal("weLayoutStyle", "auto");
+  weState.textAlign = getVal("weAlign", "center");
+  weState.textOutline = getChk("weOutline", false);
+  weState.outlineColor = getVal("weOutlineColor", "#000000");
+  weState.outlineStep = Number(getVal("weOutlineStep", "2"));
   weState.dateFormat = getVal("weDateFormat", "full");
   weState.showLocation = getChk("weShowLocation", true);
   weState.prayer5Mode = getVal("wePrayer5Mode", "auto");
@@ -39407,20 +39478,22 @@ function weOnInputChange() {
   weState.showDivider = getChk("weShowDivider", true);
   weState.showRefresh = getChk("weShowRefresh", true);
 
-  weSyncControlsFromState();
-  weRenderPreview();
-  weSaveState();
-  updateSettingsCategorySummaries();
-  __lastWidgetPayloadSig = "";
-  if (typeof androidSyncHomeWidget === "function") androidSyncHomeWidget();
+  return weCommitStyle();
 }
 
 function weResetStyle() {
-  weApplyPreset("hijau");
+  if (!weTarget) return weApplyPreset("hijau");
+  try {
+    if (window.AndroidWidgetBridge.saveWidgetInstance(weTarget.id, weActiveWidget, "{}")) {
+      weRefreshInstances();
+      return;
+    }
+  } catch (_) {}
+  calShowToast("Gagal mereset widget.");
 }
 
 function weApplyAndSyncNow() {
-  weOnInputChange();
+  if (!weOnInputChange()) return;
   const meta = WE_WIDGET_META[weActiveWidget] || WE_WIDGET_META.full;
   calShowToast(`Pengaturan ${meta.shortName} disimpan; jenis lain tidak berubah`);
 }
@@ -39429,6 +39502,9 @@ function weRenderPreview() {
   const host = document.getElementById("wePreviewHost");
   if (!host) return;
 
+  const outline = weState.textOutline ?? (weState.opacity <= 45);
+  host.style.webkitTextStroke = outline ? ((Number(weState.outlineStep ?? 2) + 1) * 0.5) + "px " + (weState.outlineColor || "#000000") : "";
+  host.style.paintOrder = "stroke fill";
   const loc = getActiveCoordsAndName();
   const mk = getMarkazNowParts(loc.tz);
   const zonaStr = loc.tz === 7 ? "WIB" : (loc.tz === 8 ? "WITA" : "WIT");
@@ -39524,7 +39600,7 @@ function weRenderPreview() {
     const szDateH = (12 * scale).toFixed(1) + "px";
     const anyDt = showMasehiOnly || showHijriOnly;
     host.innerHTML = `
-      <div class="we-preview-card ${weState.textShadow ? "has-shadow" : ""}" style="background:${bgRgba}; border:${borderCss}; border-radius:${weState.radius}px; padding:14px 14px; text-align:center;">
+      <div class="we-preview-card ${weState.textShadow ? "has-shadow" : ""}" style="background:${bgRgba}; border:${borderCss}; border-radius:${weState.radius}px; padding:14px 14px; text-align:${["left","right"].includes(weState.textAlign) ? weState.textAlign : "center"};">
         <div style="display:inline-flex; align-items:center; justify-content:center; gap:9px;">
           <span style="font-size:${szBigClock}; font-weight:900; color:${weState.primaryText}; line-height:1; font-variant-numeric:tabular-nums;">${clockTxt}</span>
           <span style="background:#D4A644; color:#0A261E; font-size:${szZone}; font-weight:900; padding:3px 8px; border-radius:7px; text-shadow:none; line-height:1.15;">${unitLbl}</span>
@@ -39575,7 +39651,7 @@ function weRenderPreview() {
     ? "rgba(11,59,44,0.22)"
     : "rgba(255,255,255,0.25)";
 
-  const topHtml = (weState.layoutStyle === "centered")
+  const topHtml = (["vertical","centered"].includes(weState.layoutStyle))
     ? `
       <div style="text-align:center;">
         <div style="display:inline-flex; align-items:baseline; justify-content:center; gap:5px;">
@@ -39694,8 +39770,7 @@ function weInit() {
   if (window.__weInitialized) return;
   window.__weInitialized = true;
   weLoadState();
-  weSyncControlsFromState();
-  weRenderPreview();
+  weRefreshInstances();
 }
 
 function renderSettingsDailyAlarmsSummary() {

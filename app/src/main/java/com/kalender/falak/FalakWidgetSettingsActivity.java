@@ -25,12 +25,13 @@ public class FalakWidgetSettingsActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout body;
     private Preview preview;
-    private Spinner layout, scale, date, prayer, agenda;
+    private Spinner layout, align, scale, date, prayer, agenda;
     private EditText primary, secondary, accent, bg, outlineColor;
     private SeekBar opacity, outlineWidth;
     private TextView opacityLabel, widthLabel;
     private CheckBox outline, shadow, divider, border, location, refresh;
-    private final String[] layouts={"auto","vertical","horizontal"};
+    private final String[] layouts={"horizontal","vertical","auto"};
+    private final String[] aligns={"center","left","right"};
     private final String[] scales={"normal","small","large"};
     private final String[] dates={"full","masehi","hijri","hide"};
     private final String[] prayers={"auto","show","hide"};
@@ -58,10 +59,12 @@ public class FalakWidgetSettingsActivity extends Activity {
         body.setPadding(dp(18),dp(14),dp(18),dp(24));sc.addView(body);setContentView(sc);
         TextView title=label("Pengaturan Widget");title.setTextSize(23);title.setTypeface(null,Typeface.BOLD);
         label("full".equals(mode)?"Lengkap":"center".equals(mode)?"Jam Tengah":"Jam Ringkas");
+        label("Widget #" + id);
         preview=new Preview();body.addView(preview,new LinearLayout.LayoutParams(-1,dp(156)));
         String old=s.optString("layoutStyle","auto");
         if("centered".equals(old))old="vertical";if("columns".equals(old))old="auto";
-        layout=choose("Tata letak",new String[]{"Otomatis","Atas-bawah","Kanan-kiri"},layouts,old);
+        layout=choose("Tata letak jam",new String[]{"Horizontal (Sejajar)","Vertikal (Atas-bawah)","Otomatis"},layouts,old);
+        align=choose("Perataan (Jam Tengah)",new String[]{"Tengah (Center)","Kiri (Left)","Kanan (Right)"},aligns,s.optString("textAlign","center"));
         scale=choose("Ukuran tulisan",new String[]{"Otomatis / Normal","Kecil","Besar"},scales,s.optString("fontScale","normal"));
         date=choose("Tanggal",new String[]{"Masehi dan Hijriyah","Masehi","Hijriyah","Sembunyikan"},dates,s.optString("dateFormat","full"));
         opacityLabel=label("Kepekatan latar");
@@ -81,12 +84,13 @@ public class FalakWidgetSettingsActivity extends Activity {
         agenda=choose("Agenda",new String[]{"Selalu","Jika ada","Sembunyikan"},agendas,s.optString("agendaMode","always"));
         location=check("Lokasi",s.optBoolean("showLocation",true));
         refresh=check("Tombol refresh",s.optBoolean("showRefresh",true));
-        if(!"full".equals(mode)){prayer.setEnabled(false);agenda.setEnabled(false);location.setEnabled(false);refresh.setEnabled(false);}
+        if(!"center".equals(mode)){align.setEnabled(false);}
+        if(!"full".equals(mode)){prayer.setEnabled(false);agenda.setEnabled(false);refresh.setEnabled(false);}
         AdapterView.OnItemSelectedListener select=new AdapterView.OnItemSelectedListener(){
             public void onItemSelected(AdapterView<?> p,View v,int i,long l){redraw();}
             public void onNothingSelected(AdapterView<?> p){}
         };
-        for(Spinner v:new Spinner[]{layout,scale,date,prayer,agenda})v.setOnItemSelectedListener(select);
+        for(Spinner v:new Spinner[]{layout,align,scale,date,prayer,agenda})v.setOnItemSelectedListener(select);
         SeekBar.OnSeekBarChangeListener seek=new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar b,int p,boolean u){redraw();}
             public void onStartTrackingTouch(SeekBar b){}
@@ -125,14 +129,17 @@ public class FalakWidgetSettingsActivity extends Activity {
     private void save(){
         for(EditText v:new EditText[]{primary,secondary,accent,bg,outlineColor})if(!v.getText().toString().trim().matches("#[0-9a-fA-F]{6}")){v.setError("Gunakan #RRGGBB");v.requestFocus();return;}
         try{
-            JSONObject o=new JSONObject();
-            o.put("layoutStyle",layouts[layout.getSelectedItemPosition()]);o.put("fontScale",scales[scale.getSelectedItemPosition()]);
+            // Preserve options edited only in the application, including radius and border width.
+            JSONObject o=new JSONObject(prefs.getString(FalakWidgetProvider.instanceStyleKey(id),"{}"));
+            o.put("presetId","custom").put("presetLabel","Kustom");
+            o.put("layoutStyle",layouts[layout.getSelectedItemPosition()]);o.put("textAlign",aligns[align.getSelectedItemPosition()]);o.put("fontScale",scales[scale.getSelectedItemPosition()]);
             o.put("dateFormat",dates[date.getSelectedItemPosition()]);o.put("opacity",opacity.getProgress());
             o.put("primaryText",primary.getText().toString().trim());o.put("secondaryText",secondary.getText().toString().trim());
             o.put("accentText",accent.getText().toString().trim());o.put("bgColor",bg.getText().toString().trim());
             o.put("textOutline",outline.isChecked());o.put("outlineColor",outlineColor.getText().toString().trim());o.put("outlineStep",outlineWidth.getProgress());
             o.put("textShadow",shadow.isChecked());o.put("showDivider",divider.isChecked());o.put("borderOn",border.isChecked());
-            if("full".equals(mode)){o.put("prayer5Mode",prayers[prayer.getSelectedItemPosition()]);o.put("agendaMode",agendas[agenda.getSelectedItemPosition()]);o.put("showLocation",location.isChecked());o.put("showRefresh",refresh.isChecked());}
+            o.put("showLocation",location.isChecked());
+            if("full".equals(mode)){o.put("prayer5Mode",prayers[prayer.getSelectedItemPosition()]);o.put("agendaMode",agendas[agenda.getSelectedItemPosition()]);o.put("showRefresh",refresh.isChecked());}
             prefs.edit().putString(FalakWidgetProvider.instanceStyleKey(id),o.toString()).apply();
             finishConfiguration();
         }catch(Exception e){Toast.makeText(this,"Pengaturan gagal disimpan",Toast.LENGTH_SHORT).show();}

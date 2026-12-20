@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -104,7 +105,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         ensureBackgroundSchedules(context.getApplicationContext());
     }
 
-    private static int[] allWidgetIds(Context context, AppWidgetManager mgr) {
+    static int[] allWidgetIds(Context context, AppWidgetManager mgr) {
         java.util.ArrayList<Integer> list = new java.util.ArrayList<>();
         for (Class<?> type : new Class<?>[]{FalakWidgetProvider.class, FalakWidgetCenterProvider.class, FalakWidgetCompactProvider.class}) {
             int[] ids = mgr.getAppWidgetIds(new ComponentName(context,type));
@@ -116,7 +117,9 @@ public class FalakWidgetProvider extends AppWidgetProvider {
     }
     private static boolean hasFullWidgets(Context context, AppWidgetManager mgr) {
         int[] ids = mgr.getAppWidgetIds(new ComponentName(context, FalakWidgetProvider.class));
-        return ids != null && ids.length > 0;
+        if (ids != null && ids.length > 0) return true;
+        int[] cIds = mgr.getAppWidgetIds(new ComponentName(context, FalakWidgetCompactProvider.class));
+        return cIds != null && cIds.length > 0;
     }
     static String widgetModeFor(AppWidgetManager mgr,int id) {
         android.appwidget.AppWidgetProviderInfo info = mgr.getAppWidgetInfo(id);
@@ -427,6 +430,53 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         return bmp;
     }
 
+    private static String shortenUltraCompactDate(String masehiStr, String hijriStr, String dateFormat) {
+        String safeM = masehiStr != null ? masehiStr.trim() : "";
+        String dayPas = "";
+        String mDatePart = safeM;
+        int comma = safeM.indexOf(',');
+        if (comma > 0) {
+            dayPas = safeM.substring(0, comma).trim();
+            mDatePart = safeM.substring(comma + 1).trim();
+        }
+        String shortDay = dayPas
+                .replace("Senin", "Sen")
+                .replace("Selasa", "Sel")
+                .replace("Rabu", "Rab")
+                .replace("Kamis", "Kam")
+                .replace("Jum'at", "Jum")
+                .replace("Jumat", "Jum")
+                .replace("Sabtu", "Sab")
+                .replace("Legi", "Lg")
+                .replace("Pahing", "Ph")
+                .replace("Pon", "Pn")
+                .replace("Wage", "Wg")
+                .replace("Kliwon", "Kl");
+
+        if ("masehi".equals(dateFormat)) {
+            String sm = mDatePart.replaceAll("\\b20(\\d{2})\\b", "'$1").replaceAll("\\b19(\\d{2})\\b", "'$1");
+            return shortDay.isEmpty() ? sm : (shortDay + ", " + sm);
+        }
+
+        String sh = hijriStr != null ? hijriStr.trim() : "";
+        sh = sh.replace("Muharram", "Muh")
+                .replace("Shafar", "Saf")
+                .replace("Rabi'ul Awwal", "Rab.I")
+                .replace("Rabi'ul Akhir", "Rab.II")
+                .replace("Jumadil Ula", "Jum.I")
+                .replace("Jumadil Akhirah", "Jum.II")
+                .replace("Rajab", "Raj")
+                .replace("Sya'ban", "Sya")
+                .replace("Ramadhan", "Ram")
+                .replace("Syawal", "Syw")
+                .replace("Dzulqa'dah", "Dzq")
+                .replace("Dzulhijjah", "Dzh")
+                .replaceAll("\\b14(\\d{2})\\s*H?$", "'$1")
+                .replaceAll("\\b15(\\d{2})\\s*H?$", "'$1")
+                .trim();
+        return shortDay.isEmpty() ? sh : (shortDay + ", " + sh);
+    }
+
     static void updateAppWidget(Context context, AppWidgetManager mgr, int appWidgetId, boolean allowPartial) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String raw = prefs.getString(KEY_PAYLOAD, null);
@@ -694,7 +744,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
 
         long nextTransitionMs = Math.min(nextPrayerEpochMs + 250L, tomStartMs + 250L);
         scheduleExactRefreshAt(context, nextTransitionMs);
-        if ("full".equals(widgetMode)) {
+        if ("full".equals(widgetMode) || "compact".equals(widgetMode)) {
             scheduleMinuteRefresh(context, FalakWidgetTiming.nextRefreshEpochMs(nowEpochMs, nextPrayerEpochMs));
         } else if (!hasFullWidgets(context, mgr)) {
             cancelMinuteRefresh(context);
@@ -736,7 +786,15 @@ public class FalakWidgetProvider extends AppWidgetProvider {
 
         long minutes = FalakWidgetTiming.remainingMinutes(nowEpochMs, nextPrayerEpochMs);
         String remainingText = String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
+        String[] namesTitle = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya'"};
+        // Apply the same line break during full renders and minute-only updates.
+        String countdownSeparator = FalakWidgetLayoutRules.compactSplitPrayer(effW, effH, scale)
+                ? "\n-" : " • -";
+        String compactPrayerVal = (nextIdx == -1)
+                ? ("Subuh " + tomSubuhStr + countdownSeparator + remainingText)
+                : (namesTitle[nextIdx] + " " + prayerStrs[nextIdx] + countdownSeparator + remainingText);
         boolean fullMode = "full".equals(widgetMode);
+        boolean compactMode = "compact".equals(widgetMode);
         // Compare everything affecting the static view, including the visible agenda list.
         List<Object> signature = Arrays.asList(raw, styleObj.toString(), widgetMode, todayIso, masehiStr, hijriStr,
                 nextHeader, tzIdToUse, Arrays.asList(prayerStrs), Arrays.asList(validTitles),
@@ -745,10 +803,14 @@ public class FalakWidgetProvider extends AppWidgetProvider {
                 context.getResources().getConfiguration().orientation);
         RenderState previous = RENDER_CACHE.get(appWidgetId);
         if (allowPartial && previous != null && signature.equals(previous.signature)) {
-            if (fullMode && !remainingText.equals(previous.countdown)) {
+            if ((fullMode || compactMode) && !remainingText.equals(previous.countdown)) {
                 FalakWidgetViews delta = new FalakWidgetViews(context,textOutline,outlineColor,outlineDp,textShadow);
-                delta.setTextViewText(R.id.chrWidgetCountdown, remainingText);
-                delta.setTextViewText(R.id.chrWidgetCountdownCentered, remainingText);
+                if (fullMode) {
+                    delta.setTextViewText(R.id.chrWidgetCountdown, remainingText);
+                    delta.setTextViewText(R.id.chrWidgetCountdownCentered, remainingText);
+                } else {
+                    delta.setTextViewText(R.id.tvAesPrayerVal, compactPrayerVal);
+                }
                 try {
                     mgr.partiallyUpdateAppWidget(appWidgetId, delta.remote);
                     RENDER_CACHE.put(appWidgetId, new RenderState(signature, remainingText));
@@ -767,7 +829,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         float padDensity = context.getResources().getDisplayMetrics().density;
         int padX = Math.round(FalakWidgetLayoutRules.horizontalPadding(widgetMode, effW) * padDensity);
         int padY = Math.round(FalakWidgetLayoutRules.verticalPadding(widgetMode, effH) * padDensity);
-        for (int container : new int[]{R.id.boxWidgetModeFull, R.id.boxWidgetModeCenter, R.id.boxWidgetModeCompact}) {
+        for (int container : new int[]{R.id.boxWidgetModeFull, R.id.boxWidgetModeCenter, R.id.boxWidgetModeCompact, R.id.boxWidgetModeAesthetic}) {
             views.remote.setViewPadding(container, padX, padY, padX, padY);
         }
         try {
@@ -779,78 +841,188 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         } catch (Throwable ignored) {
         }
 
-        if ("center".equals(widgetMode) || "compact".equals(widgetMode)) {
+        if ("compact".equals(widgetMode)) {
             views.setViewVisibility(R.id.boxWidgetModeFull, View.GONE);
-            views.setViewVisibility(R.id.boxWidgetModeCenter, vertical ? View.VISIBLE : View.GONE);
-            views.setViewVisibility(R.id.boxWidgetModeCompact, vertical ? View.GONE : View.VISIBLE);
+            views.setViewVisibility(R.id.boxWidgetModeCenter, View.GONE);
+            views.setViewVisibility(R.id.boxWidgetModeCompact, View.GONE);
+            views.setViewVisibility(R.id.boxWidgetModeAesthetic, View.VISIBLE);
 
-            boolean showMasehiMode = showDates && !"hijri".equals(dateFormat) && !"hide".equals(dateFormat);
-            boolean showHijriMode = showDates && !"masehi".equals(dateFormat) && !"hide".equals(dateFormat);
-            boolean anyDateMode = showMasehiMode || showHijriMode;
-            String safeMasehi = masehiStr != null ? masehiStr : "";
-            String safeHijri = hijriStr != null ? hijriStr : "";
+            String fmtHour = isWis ? "hh" : "HH";
+            String fmtMin = "mm";
+            float aesClockSize = Math.max(30f, Math.min(54f, clockSize * 1.15f));
+            float aesColonSize = Math.max(26f, aesClockSize * 0.88f);
 
-            if (vertical) {
-                views.setString(R.id.tcModeCenter, "setTimeZone", tzIdToUse);
-                views.setCharSequence(R.id.tcModeCenter, "setFormat12Hour", fmt12);
-                views.setCharSequence(R.id.tcModeCenter, "setFormat24Hour", fmt24);
-                views.setTextColor(R.id.tcModeCenter, primaryTextColor);
-                views.setTextViewTextSize(R.id.tcModeCenter, TypedValue.COMPLEX_UNIT_SP, clockSize);
+            views.setString(R.id.tcAesHour, "setTimeZone", tzIdToUse);
+            views.setCharSequence(R.id.tcAesHour, "setFormat12Hour", fmtHour);
+            views.setCharSequence(R.id.tcAesHour, "setFormat24Hour", fmtHour);
+            views.setTextColor(R.id.tcAesHour, primaryTextColor);
+            views.setTextViewTextSize(R.id.tcAesHour, TypedValue.COMPLEX_UNIT_SP, aesClockSize);
 
-                views.setTextViewText(R.id.tvModeCenterZone, unitLabel);
-                views.setTextColor(R.id.tvModeCenterZone, accentTextColor);
-                views.setTextViewTextSize(R.id.tvModeCenterZone, TypedValue.COMPLEX_UNIT_SP, 11f * dateScale);
+            views.setTextViewText(R.id.tvAesColon, ":");
+            views.setTextColor(R.id.tvAesColon, accentTextColor);
+            views.setTextViewTextSize(R.id.tvAesColon, TypedValue.COMPLEX_UNIT_SP, aesColonSize);
 
-                views.setViewVisibility(R.id.vModeCenterDiv, (showDivider && anyDateMode) ? View.VISIBLE : View.GONE);
-                views.setInt(R.id.vModeCenterDiv, "setBackgroundColor", applyAlpha(borderColor, 110));
+            views.setString(R.id.tcAesMin, "setTimeZone", tzIdToUse);
+            views.setCharSequence(R.id.tcAesMin, "setFormat12Hour", fmtMin);
+            views.setCharSequence(R.id.tcAesMin, "setFormat24Hour", fmtMin);
+            views.setTextColor(R.id.tcAesMin, primaryTextColor);
+            views.setTextViewTextSize(R.id.tcAesMin, TypedValue.COMPLEX_UNIT_SP, aesClockSize);
 
-                views.setViewVisibility(R.id.tvModeCenterMasehi, showMasehiMode ? View.VISIBLE : View.GONE);
-                views.setTextViewText(R.id.tvModeCenterMasehi, safeMasehi);
-                views.setTextColor(R.id.tvModeCenterMasehi, secondaryTextColor);
-                views.setTextViewTextSize(R.id.tvModeCenterMasehi, TypedValue.COMPLEX_UNIT_SP, 13f * dateScale);
+            views.setTextViewText(R.id.tvAesZone, unitLabel);
+            views.setTextColor(R.id.tvAesZone, accentTextColor);
+            views.setTextViewTextSize(R.id.tvAesZone, TypedValue.COMPLEX_UNIT_SP, 10f * dateScale);
 
-                views.setViewVisibility(R.id.tvModeCenterHijri, showHijriMode ? View.VISIBLE : View.GONE);
-                views.setTextViewText(R.id.tvModeCenterHijri, safeHijri);
-                views.setTextColor(R.id.tvModeCenterHijri, accentTextColor);
-                views.setTextViewTextSize(R.id.tvModeCenterHijri, TypedValue.COMPLEX_UNIT_SP, 12f * dateScale);
+            // Use a separate village line where the launcher provides enough height.
+            String safeM = masehiStr != null ? masehiStr : "";
+            String dayPasaran = safeM;
+            int cIdx = safeM.indexOf(',');
+            if (cIdx > 0) dayPasaran = safeM.substring(0, cIdx).trim();
+            String shortH = FalakMiniCalc.shortenHijri(hijriStr != null ? hijriStr : "");
+            String shortLoc = location != null ? location.trim() : "";
+            int locComma = shortLoc.indexOf(',');
+            if (locComma > 0) shortLoc = shortLoc.substring(0, locComma).trim();
+
+            String metaLine;
+            if ("masehi".equals(dateFormat)) {
+                metaLine = safeM;
             } else {
-                views.setString(R.id.tcModeCompact, "setTimeZone", tzIdToUse);
-                views.setCharSequence(R.id.tcModeCompact, "setFormat12Hour", fmt12);
-                views.setCharSequence(R.id.tcModeCompact, "setFormat24Hour", fmt24);
-                views.setTextColor(R.id.tcModeCompact, primaryTextColor);
-                views.setTextViewTextSize(R.id.tcModeCompact, TypedValue.COMPLEX_UNIT_SP, clockSize);
-
-                String zoneSub = unitLabel;
-                views.setTextViewText(R.id.tvModeCompactZone, zoneSub);
-                views.setTextColor(R.id.tvModeCompactZone, accentTextColor);
-                views.setTextViewTextSize(R.id.tvModeCompactZone, TypedValue.COMPLEX_UNIT_SP, 10.5f * dateScale);
-
-                String dayPart = safeMasehi;
-                String datePart = "";
-                int commaIdx = safeMasehi.indexOf(',');
-                if (commaIdx > 0) {
-                    dayPart = safeMasehi.substring(0, commaIdx).trim();
-                    datePart = safeMasehi.substring(commaIdx + 1).trim();
-                }
-
-                views.setViewVisibility(R.id.vModeCompactDiv, (showDivider && anyDateMode) ? View.VISIBLE : View.GONE);
-                views.setInt(R.id.vModeCompactDiv, "setBackgroundColor", applyAlpha(borderColor, 130));
-
-                views.setViewVisibility(R.id.tvModeCompactDay, showMasehiMode ? View.VISIBLE : View.GONE);
-                views.setTextViewText(R.id.tvModeCompactDay, dayPart);
-                views.setTextColor(R.id.tvModeCompactDay, primaryTextColor);
-                views.setTextViewTextSize(R.id.tvModeCompactDay, TypedValue.COMPLEX_UNIT_SP, 15f * dateScale);
-
-                views.setViewVisibility(R.id.tvModeCompactMasehi, (showMasehiMode && !datePart.isEmpty()) ? View.VISIBLE : View.GONE);
-                views.setTextViewText(R.id.tvModeCompactMasehi, datePart);
-                views.setTextColor(R.id.tvModeCompactMasehi, secondaryTextColor);
-                views.setTextViewTextSize(R.id.tvModeCompactMasehi, TypedValue.COMPLEX_UNIT_SP, 12f * dateScale);
-
-                views.setViewVisibility(R.id.tvModeCompactHijri, showHijriMode ? View.VISIBLE : View.GONE);
-                views.setTextViewText(R.id.tvModeCompactHijri, safeHijri);
-                views.setTextColor(R.id.tvModeCompactHijri, accentTextColor);
-                views.setTextViewTextSize(R.id.tvModeCompactHijri, TypedValue.COMPLEX_UNIT_SP, 11.5f * dateScale);
+                metaLine = dayPasaran.isEmpty() ? shortH : (dayPasaran + ", " + shortH);
             }
+            metaLine = FalakWidgetLayoutRules.compactMeta(
+                    "hide".equals(dateFormat) ? "" : metaLine, showLocation ? shortLoc : "", effH, scale);
+            boolean showMetaAes = !metaLine.isEmpty();
+            views.setViewVisibility(R.id.tvAesMeta, showMetaAes ? View.VISIBLE : View.GONE);
+            views.setTextViewText(R.id.tvAesMeta, metaLine);
+            views.setTextColor(R.id.tvAesMeta, secondaryTextColor);
+            views.setTextViewTextSize(R.id.tvAesMeta, TypedValue.COMPLEX_UNIT_SP, 10.5f * dateScale);
+
+            views.setViewVisibility(R.id.vAesDiv, showDivider ? View.VISIBLE : View.GONE);
+            views.setInt(R.id.vAesDiv, "setBackgroundColor", applyAlpha(borderColor, 150));
+
+            // Center both sections together. Enlarging the widget increases the gap,
+            // while the title yields space to the agenda time on shorter layouts.
+            int gapPx = Math.round(FalakWidgetLayoutRules.compactGap(effH, scale) * padDensity);
+            views.remote.setViewPadding(R.id.boxAesAgenda, 0, gapPx, 0, 0);
+            boolean labels = effH >= 78 * scale;
+            views.setViewVisibility(R.id.tvAesPrayerLbl, labels ? View.VISIBLE : View.GONE);
+            views.setViewVisibility(R.id.tvAesAgendaLbl, labels ? View.VISIBLE : View.GONE);
+            views.setTextViewText(R.id.tvAesPrayerLbl, "SHOLAT BERIKUTNYA");
+            views.setTextColor(R.id.tvAesPrayerLbl, accentTextColor);
+            views.setTextViewTextSize(R.id.tvAesPrayerLbl, TypedValue.COMPLEX_UNIT_SP, 8.5f * dateScale);
+
+            views.setTextViewText(R.id.tvAesPrayerVal, compactPrayerVal);
+            views.setTextColor(R.id.tvAesPrayerVal, primaryTextColor);
+            views.setTextViewTextSize(R.id.tvAesPrayerVal, TypedValue.COMPLEX_UNIT_SP, 11.5f * dateScale);
+
+            views.setTextViewText(R.id.tvAesAgendaLbl, "AGENDA TERDEKAT");
+            views.setTextColor(R.id.tvAesAgendaLbl, accentTextColor);
+            views.setTextViewTextSize(R.id.tvAesAgendaLbl, TypedValue.COMPLEX_UNIT_SP, 8.5f * dateScale);
+
+            if (validAgendaCount > 0 && validTitles[0] != null) {
+                String rawFirst = validTitles[0];
+                String agTimePart = "";
+                String agNamePart = rawFirst;
+                int dotIdx = rawFirst.indexOf(" • ");
+                if (dotIdx > 0 && rawFirst.substring(0, dotIdx).matches("[0-9]{1,2}[:.][0-9]{2}")) {
+                    agTimePart = rawFirst.substring(0, dotIdx).trim();
+                    agNamePart = rawFirst.substring(dotIdx + 3).trim();
+                }
+                String agSub = validTags[0] != null ? validTags[0] : "";
+                if (!agTimePart.isEmpty()) {
+                    agSub = agSub.isEmpty() ? agTimePart : (agSub + " • " + agTimePart);
+                }
+                views.setTextViewText(R.id.tvAesAgendaTitle, agNamePart);
+                views.setTextColor(R.id.tvAesAgendaTitle, primaryTextColor);
+                views.setTextViewTextSize(R.id.tvAesAgendaTitle, TypedValue.COMPLEX_UNIT_SP, 11.5f * dateScale);
+
+                views.setViewVisibility(R.id.tvAesAgendaSub, agSub.isEmpty() ? View.GONE : View.VISIBLE);
+                views.setTextViewText(R.id.tvAesAgendaSub, agSub);
+                views.setTextColor(R.id.tvAesAgendaSub, secondaryTextColor);
+                views.setTextViewTextSize(R.id.tvAesAgendaSub, TypedValue.COMPLEX_UNIT_SP, 10f * dateScale);
+            } else {
+                views.setTextViewText(R.id.tvAesAgendaTitle, "Belum ada agenda");
+                views.setTextColor(R.id.tvAesAgendaTitle, secondaryTextColor);
+                views.setTextViewTextSize(R.id.tvAesAgendaTitle, TypedValue.COMPLEX_UNIT_SP, 11f * dateScale);
+                views.setViewVisibility(R.id.tvAesAgendaSub, View.GONE);
+            }
+
+            views.setOnClickPendingIntent(R.id.widgetRoot, makeOpenTabIntent(context, "kalender", 2001));
+            views.setOnClickPendingIntent(R.id.boxAesLeft, makeOpenTabIntent(context, "kalender", 2002));
+            views.setOnClickPendingIntent(R.id.boxAesPrayer, makeOpenTabIntent(context, "sholat", 2003));
+            views.setOnClickPendingIntent(R.id.boxAesAgenda, makeOpenTabIntent(context, "agenda", 2004));
+            mgr.updateAppWidget(appWidgetId, views.remote);
+            RENDER_CACHE.put(appWidgetId, new RenderState(signature, remainingText));
+            return;
+        }
+
+        if ("center".equals(widgetMode)) {
+            views.setViewVisibility(R.id.boxWidgetModeFull, View.GONE);
+            views.setViewVisibility(R.id.boxWidgetModeAesthetic, View.GONE);
+            views.setViewVisibility(R.id.boxWidgetModeCompact, View.GONE);
+            views.setViewVisibility(R.id.boxWidgetModeCenter, View.VISIBLE);
+
+            String textAlign = styleObj != null ? styleObj.optString("textAlign", "center") : "center";
+            int hGravity = "left".equals(textAlign) ? Gravity.START
+                    : ("right".equals(textAlign) ? Gravity.END : Gravity.CENTER_HORIZONTAL);
+            views.setInt(R.id.boxWidgetModeCenter, "setGravity", Gravity.CENTER_VERTICAL | hGravity);
+            views.setInt(R.id.boxCenterClockV, "setGravity", hGravity);
+
+            boolean isStacked = "vertical".equals(layoutStyle) || "centered".equals(layoutStyle);
+            views.setViewVisibility(R.id.boxCenterClockH, isStacked ? View.GONE : View.VISIBLE);
+            views.setViewVisibility(R.id.boxCenterClockV, isStacked ? View.VISIBLE : View.GONE);
+
+            String fmtHour = isWis ? "hh" : "HH";
+            String fmtMin = "mm";
+
+            // Top short date (1 line, ultra-compact)
+            boolean showTopDate = !"hide".equals(dateFormat);
+            String topDateTxt = shortenUltraCompactDate(masehiStr, hijriStr, dateFormat);
+            views.setViewVisibility(R.id.tvCenterTopDate, showTopDate ? View.VISIBLE : View.GONE);
+            views.setTextViewText(R.id.tvCenterTopDate, topDateTxt);
+            views.setTextColor(R.id.tvCenterTopDate, accentTextColor);
+            views.setTextViewTextSize(R.id.tvCenterTopDate, TypedValue.COMPLEX_UNIT_SP, 11.5f * dateScale);
+
+            if (isStacked) {
+                float stackedSize = Math.max(28f, Math.min(58f, clockSize * 1.10f));
+                views.setString(R.id.tcCenterHourV, "setTimeZone", tzIdToUse);
+                views.setCharSequence(R.id.tcCenterHourV, "setFormat12Hour", fmtHour);
+                views.setCharSequence(R.id.tcCenterHourV, "setFormat24Hour", fmtHour);
+                views.setTextColor(R.id.tcCenterHourV, primaryTextColor);
+                views.setTextViewTextSize(R.id.tcCenterHourV, TypedValue.COMPLEX_UNIT_SP, stackedSize);
+
+                views.setString(R.id.tcCenterMinV, "setTimeZone", tzIdToUse);
+                views.setCharSequence(R.id.tcCenterMinV, "setFormat12Hour", fmtMin);
+                views.setCharSequence(R.id.tcCenterMinV, "setFormat24Hour", fmtMin);
+                views.setTextColor(R.id.tcCenterMinV, primaryTextColor);
+                views.setTextViewTextSize(R.id.tcCenterMinV, TypedValue.COMPLEX_UNIT_SP, stackedSize);
+            } else {
+                float horizSize = Math.max(30f, Math.min(58f, clockSize * 1.15f));
+                float colonSize = Math.max(24f, horizSize * 0.86f);
+                views.setString(R.id.tcCenterHourH, "setTimeZone", tzIdToUse);
+                views.setCharSequence(R.id.tcCenterHourH, "setFormat12Hour", fmtHour);
+                views.setCharSequence(R.id.tcCenterHourH, "setFormat24Hour", fmtHour);
+                views.setTextColor(R.id.tcCenterHourH, primaryTextColor);
+                views.setTextViewTextSize(R.id.tcCenterHourH, TypedValue.COMPLEX_UNIT_SP, horizSize);
+
+                views.setTextViewText(R.id.tvCenterColonH, ":");
+                views.setTextColor(R.id.tvCenterColonH, accentTextColor);
+                views.setTextViewTextSize(R.id.tvCenterColonH, TypedValue.COMPLEX_UNIT_SP, colonSize);
+
+                views.setString(R.id.tcCenterMinH, "setTimeZone", tzIdToUse);
+                views.setCharSequence(R.id.tcCenterMinH, "setFormat12Hour", fmtMin);
+                views.setCharSequence(R.id.tcCenterMinH, "setFormat24Hour", fmtMin);
+                views.setTextColor(R.id.tcCenterMinH, primaryTextColor);
+                views.setTextViewTextSize(R.id.tcCenterMinH, TypedValue.COMPLEX_UNIT_SP, horizSize);
+            }
+
+            // Bottom short location (desa/kecamatan saja)
+            String shortLoc = location != null ? location.trim() : "";
+            int locComma = shortLoc.indexOf(',');
+            if (locComma > 0) shortLoc = shortLoc.substring(0, locComma).trim();
+            views.setViewVisibility(R.id.tvCenterLoc, (showLocation && !shortLoc.isEmpty()) ? View.VISIBLE : View.GONE);
+            views.setTextViewText(R.id.tvCenterLoc, shortLoc);
+            views.setTextColor(R.id.tvCenterLoc, secondaryTextColor);
+            views.setTextViewTextSize(R.id.tvCenterLoc, TypedValue.COMPLEX_UNIT_SP, 11f * dateScale);
 
             views.setOnClickPendingIntent(R.id.widgetRoot, makeOpenTabIntent(context, "kalender", 2001));
             mgr.updateAppWidget(appWidgetId, views.remote);
@@ -859,6 +1031,7 @@ public class FalakWidgetProvider extends AppWidgetProvider {
         }
 
         views.setViewVisibility(R.id.boxWidgetModeFull, View.VISIBLE);
+        views.setViewVisibility(R.id.boxWidgetModeAesthetic, View.GONE);
         views.setViewVisibility(R.id.boxWidgetModeCenter, View.GONE);
         views.setViewVisibility(R.id.boxWidgetModeCompact, View.GONE);
 

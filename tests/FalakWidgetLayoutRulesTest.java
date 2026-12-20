@@ -31,6 +31,22 @@ public final class FalakWidgetLayoutRulesTest {
         check(!FalakWidgetLayoutRules.showPrayerRow(80,true),"short prayer row");
         check(FalakWidgetLayoutRules.agendaRows(80,true,true,true)==0,"no agenda overflow");
         check(FalakWidgetLayoutRules.agendaRows(300,false,false,false)==5,"max agenda rows");
+        for (float scale : new float[]{.86f, 1f, 1.14f}) {
+            int before = 0;
+            for (int h=40; h<=400; h++) {
+                int gap = FalakWidgetLayoutRules.compactGap(h,scale);
+                check(gap>=before && gap<=40, "spacing follows height");
+                before=gap;
+            }
+            check(FalakWidgetLayoutRules.compactGap(200,scale)>FalakWidgetLayoutRules.compactGap(100,scale),"large spacing");
+            check(FalakWidgetLayoutRules.compactMeta("Ahad Legi, 10 Rajab 1448 H","Bajingjowo",200,scale)
+                    .equals("Ahad Legi, 10 Rajab 1448 H\nBajingjowo"),"separate village");
+            check(FalakWidgetLayoutRules.compactMeta("","Bajingjowo",200,scale).equals("Bajingjowo"),"hidden date");
+            check(FalakWidgetLayoutRules.compactMeta("Ahad","",200,scale).equals("Ahad"),"hidden location");
+            check(FalakWidgetLayoutRules.compactSplitPrayer(300,200,scale),"wrap countdown if narrow");
+            check(!FalakWidgetLayoutRules.compactSplitPrayer(560,200,scale),"wide countdown");
+            check(!FalakWidgetLayoutRules.compactSplitPrayer(300,70,scale),"short countdown");
+        }
         System.out.println("Widget layout: "+checks+" checks passed");
     }
 }
