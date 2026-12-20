@@ -2,7 +2,7 @@ name: Build Kalender Falak APK
 
 on:
   push:
-    branches: [uji-widget-adaptif-build110]
+    branches: [uji-agenda-huruf-build111]
   workflow_dispatch:
 
 permissions:
