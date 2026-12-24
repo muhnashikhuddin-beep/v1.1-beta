@@ -45,15 +45,40 @@ export const DEFAULT_PRAYER_CONFIG = Object.freeze({
   imsakBeforeSec: 600,
 });
 
-export const UNIFIED_AGENDA_CATEGORIES = Object.freeze({
-  auto: { label: 'Umum', name: 'Hijau', color: '#16a34a' },
-  ibadah: { label: 'Ibadah / Kajian', name: 'Emas', color: '#ca8a04' },
-  pendidikan: { label: 'Pendidikan', name: 'Biru', color: '#2563eb' },
-  pekerjaan: { label: 'Pekerjaan / Rapat', name: 'Jingga', color: '#ea580c' },
-  keluarga: { label: 'Keluarga / Pribadi', name: 'Merah Muda', color: '#db2777' },
-  kesehatan: { label: 'Kesehatan', name: 'Toska', color: '#0d9488' },
-  sosial: { label: 'Sosial / Organisasi', name: 'Indigo', color: '#4f46e5' },
+export const CAL_EVENT_PALETTE = Object.freeze({
+  emerald: { hex: '#059669', bg: '#ecfdf5', name: 'Hijau' },
+  sky: { hex: '#0284c7', bg: '#f0f9ff', name: 'Biru' },
+  orange: { hex: '#ea580c', bg: '#fff7ed', name: 'Jingga' },
+  indigo: { hex: '#4f46e5', bg: '#eef2ff', name: 'Indigo' },
+  pink: { hex: '#db2777', bg: '#fdf2f8', name: 'Merah muda' },
+  teal: { hex: '#0d9488', bg: '#f0fdfa', name: 'Toska' },
+  gold: { hex: '#d97706', bg: '#fffbeb', name: 'Emas' },
+  red: { hex: '#dc2626', bg: '#fef2f2', name: 'Merah' },
+  violet: { hex: '#7c3aed', bg: '#f5f3ff', name: 'Ungu' },
+  slate: { hex: '#64748b', bg: '#f1f5f9', name: 'Abu kebiruan' },
 });
+
+export const UNIFIED_AGENDA_CATEGORIES = Object.freeze({
+  auto: { label: 'Umum / belum berkategori', key: 'emerald', name: 'Hijau', color: '#059669', bg: '#ecfdf5' },
+  cat_ibadah: { label: 'Ibadah & kajian', key: 'gold', name: 'Emas', color: '#d97706', bg: '#fffbeb' },
+  cat_pendidikan: { label: 'Pendidikan', key: 'sky', name: 'Biru', color: '#0284c7', bg: '#f0f9ff' },
+  cat_pekerjaan: { label: 'Pekerjaan & rapat', key: 'orange', name: 'Jingga', color: '#ea580c', bg: '#fff7ed' },
+  cat_keluarga: { label: 'Keluarga & pribadi', key: 'pink', name: 'Merah muda', color: '#db2777', bg: '#fdf2f8' },
+  cat_kesehatan: { label: 'Kesehatan', key: 'teal', name: 'Toska', color: '#0d9488', bg: '#f0fdfa' },
+  cat_sosial: { label: 'Sosial & organisasi', key: 'indigo', name: 'Indigo', color: '#4f46e5', bg: '#eef2ff' },
+});
+
+export const CAL_SPECIAL_CATEGORIES = Object.freeze({
+  eclipse: { label: 'Gerhana', key: 'violet', color: '#7c3aed', bg: '#f5f3ff' },
+  nasional: { label: 'Hari besar nasional', key: 'red', color: '#dc2626', bg: '#fef2f2' },
+  islam: { label: 'Hari besar Islam', key: 'gold', color: '#d97706', bg: '#fffbeb' },
+  tahunan: { label: 'Acara tahunan', key: 'slate', color: '#64748b', bg: '#f1f5f9' },
+});
+
+export const DEFAULT_ANNUAL_EVENTS = Object.freeze([
+  { id: 'ann_haul_zubair', title: 'Haul KH. Zubair Dahlan', calType: 'hijri', day: 15, month: 9, note: '15 Ramadhan • PP Al-Anwar Sarang', enabled: true },
+  { id: 'ann_haul_maimoen', title: 'Haul KH. Maimoen Zubair', calType: 'hijri', day: 5, month: 12, note: '5 Dzulhijjah • PP Al-Anwar Sarang', enabled: true },
+]);
 
 export const UNIFIED_SETTINGS_DEFAULTS = Object.freeze({
   calMode: 'hijri',

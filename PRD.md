@@ -14,7 +14,7 @@
 5. **Jadwal sholat & WIS:** Irtifa default Subuh `-19°`, Maghrib `-1°13'`, Isya `-18°`, Dhuha `+4°30'`; ihtiyat `+120s` (Terbit `-120s`); Imsak `-10 menit`; format WIS siklus 12 jam.
 6. **Gerhana & Sholat Gerhana:** Mencakup gerhana penumbra, kontak P1/P4 & U1/U4, visibilitas markaz, serta status sunnah sholat gerhana (LF PBNU).
 7. **Kiblat & Istiwa' A'dhom:** Arah kiblat dari `v1.1-beta` + **Rashdul Qiblat global & harian** dari WISmu.
-8. **Agenda terpadu:** Kategori warna (`auto`, `ibadah`, `pendidikan`, `pekerjaan`, `keluarga`, `kesehatan`, `sosial`), anti-bentrok (`preventAgendaConflict`), `annualEvents` (Haul), soft delete, dan preservasi `external_source` / `external_event_id` untuk sinkron `CalendarContract` Android.
+8. **Agenda terpadu:** Kategori warna identik `v1.1-beta` (`auto`, `cat_ibadah`, `cat_pendidikan`, `cat_pekerjaan`, `cat_keluarga`, `cat_kesehatan`, `cat_sosial`), prioritas bingkai kalender (Gerhana > Nasional > Islam > Tahunan > Agenda) + maks. 3 titik & `+`, legenda lengkap, anti-bentrok (`preventAgendaConflict`), `annualEvents` (termasuk Haul KH. Zubair Dahlan & Haul KH. Maimoen Zubair), `dailyAlarms` (jam tetap / WIS / offset sholat), impor/ekspor `.ics`, cadangan JSON terpadu, soft delete, dan preservasi `external_source` / `external_event_id` untuk sinkron `CalendarContract` Android.
 9. **Adapter LEDmu:** `set_wis_config.hisab` otomatis jatuh ke `fallback_mode: "cache_31d"` bila parameter melampaui batas otonom firmware; `set_prayer_schedule` & `set_hijri_date` selalu membawa cache 31 hari.
 10. **Keamanan:** Hanya publishable key di klien; RLS aktif di semua tabel `public`; kredensial BLE/OPAQUE/OTA **tidak pernah** dikirim ke cloud.
 
